@@ -20,7 +20,8 @@ Answers stay private by default. Saturdays are Spicy Saturday: anonymous questio
 
 - `public/index.html`: the whole game page.
 - `functions/api/day.js`: `GET /api/day` returns today's puzzle and results, and tomorrow's questions.
-- `functions/api/vote.js`, `functions/api/guess.js`: record anonymous votes and guesses.
+- `functions/api/vote.js`, `functions/api/play.js`: record anonymous votes and plays.
+- `functions/api/submit.js`: question ideas and feedback.
 - `lib/game.js`: the daily clock, puzzle picking and vote counting.
 - `migrations/`: the Cloudflare D1 database tables and the question pool.
 
@@ -43,6 +44,20 @@ npx wrangler d1 execute overlap --remote --command "INSERT INTO questions (id, c
 ```
 
 To schedule a specific pair, insert a row into `puzzles` for that day before it starts.
+
+## Read question ideas and feedback
+
+Players send these from the links at the bottom of the page. They're saved in the `submissions` table.
+
+```bash
+npx wrangler d1 execute overlap --remote --command "SELECT id, created_at, kind, text, group_name, contact FROM submissions WHERE status = 'new' ORDER BY id"
+```
+
+Mark one as handled (`read`, `used` or `ignored`):
+
+```bash
+npx wrangler d1 execute overlap --remote --command "UPDATE submissions SET status = 'read' WHERE id = 1"
+```
 
 ## Deploy (Cloudflare Pages)
 

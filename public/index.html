@@ -286,7 +286,7 @@ function sendVote(){
   if(!pendingVote)return;
   S.tom.status='sending';renderVote(puz(S.n+1));
   api('/api/vote',{device,n:S.n+1,...pendingVote})
-    .then(()=>{S.tom.status='sent';pendingVote=null})
+    .then(()=>{S.tom.status='sent';pendingVote=null;if(S.n>0)api('/api/play',{device,n:S.n,voted:1}).catch(()=>{})})
     .catch(code=>{S.tom.status=code===409?'closed':'failed'})
     .finally(()=>{save();renderVote(puz(S.n+1))});
 }
@@ -361,12 +361,13 @@ document.addEventListener('click',async e=>{
   if(a==='zone')pickZone(b.dataset.z);
   if(a==='start'){S.phase='guess';render()}
   if(a==='change'){S.phase='place';S.from=null;render()}
-  if(a==='guess'){S.guesses=[S.cur];S.pts=points(J(puz(S.n))-S.cur);S.phase='done';render();api('/api/guess',{device,n:S.n,guess:S.cur}).catch(()=>{})}
+  if(a==='guess'){S.guesses=[S.cur];S.pts=points(J(puz(S.n))-S.cur);S.phase='done';render();api('/api/play',{device,n:S.n,guess:S.cur}).catch(()=>{})}
   if(a==='vote'){const T=S.tom;T[T.a==null?'a':'b']=b.dataset.v;if(T.b!=null){T.locked=true;pendingVote={a:T.a==='yes'?1:0,b:T.b==='yes'?1:0};if(puz(S.n+1).spicy){T.a=T.b=null;T.spicy=true}sendVote()}renderVote(puz(S.n+1));save()}
   if(a==='resend')sendVote();
   if(a==='reload')location.reload();
   if(a==='peek'){peek=!peek;S.phase==='done'?(draw(curD,dFor(S.guesses.at(-1))),render()):render()}
   if(a==='copy'){
+    api('/api/play',{device,n:S.n,shared:1}).catch(()=>{});
     const text=$('shareText').textContent;
     if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(err){if(err.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(err){b.textContent='Select the text above to copy'}

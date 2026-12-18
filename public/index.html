@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The daily Venn diagram game. Guess how much of a circle it is.">
+<meta property="og:title" content="Overlap">
+<meta property="og:description" content="The daily Venn diagram game. Guess how much of a circle it is.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://overlap-270.pages.dev/">
+<meta name="theme-color" content="#ffd84d">
 <title>Overlap</title>
 <meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Each day pairs two random questions from that day's category (habits, wildcards, debates), answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,7 +120,7 @@ footer button{font-size:14px;padding:8px 14px}
     <h2>Share your score</h2>
     <pre id="shareText"></pre>
     <label class="tog" id="shareTog"><input type="checkbox" id="shareMe"> Include where I fit</label>
-    <button class="go" id="copy" data-act="copy">Copy</button>
+    <button class="go" id="copy" data-act="copy">Share</button>
   </section>
   <section class="card" id="tomorrow" hidden>
     <h2 id="tomTitle">Vote for tomorrow</h2>
@@ -186,22 +192,24 @@ const CATS={
 };
 // Which category runs on each weekday (Sunday first).
 const WEEK=['debate','habits','wild','debate','habits','wild','spicy'];
+const SITE='overlap-270.pages.dev';
 const LAUNCH=new Date(2026,11,17), R=95, CY=150, $=i=>document.getElementById(i);
 const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const baseN=Math.round((today()-LAUNCH)/864e5)+1;
-const J=p=>Math.round(p.r[0]/(p.r[0]+p.r[1]+p.r[2])*100);
+// How much of a circle is it: the overlap as a share of each circle (2 × both ÷ (group A + group B)).
+const J=p=>Math.round(2*p.r[0]/(2*p.r[0]+p.r[1]+p.r[2])*100);
 const lens=d=>d>=2*R?0:2*R*R*Math.acos(d/(2*R))-(d/2)*Math.sqrt(4*R*R-d*d);
-const jac=d=>{const L=lens(d);return L/(2*Math.PI*R*R-L)};
+const jac=d=>lens(d)/(Math.PI*R*R);
 const dFor=pct=>{const t=pct/100;let lo=0,hi=2*R;for(let i=0;i<40;i++){const m=(lo+hi)/2;jac(m)>t?lo=m:hi=m}return (lo+hi)/2};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let S, curD=R, anim=0, peek=false;
 const fresh=n=>{
   const s={n,phase:'place',zone:null,cur:50,guesses:[],tom:{a:null,b:null,locked:false},from:null};
-  const y=store.get('overlap:'+(n-1))?.tom;
+  const y=store.get('overlap2:'+(n-1))?.tom;
   if(isSpicy(n)){s.phase='guess';return s}
   if(y?.locked&&y.a){s.from={a:y.a,b:y.b};s.zone=y.a==='yes'?(y.b==='yes'?'both':'a'):(y.b==='yes'?'b':'n');s.phase='guess'}
-  else for(let k=1;k<=30;k++)if(store.get('overlap:'+(n-k))){s.missed=true;break}
+  else for(let k=1;k<=30;k++)if(store.get('overlap2:'+(n-k))){s.missed=true;break}
   return s};
 const dateOf=n=>new Date(LAUNCH.getFullYear(),LAUNCH.getMonth(),LAUNCH.getDate()+n-1);
 const isSpicy=n=>dateOf(n).getDay()===6;
@@ -220,7 +228,7 @@ function makePuz(n){
   const B=Math.round(both*100), A=Math.round(pa*100)-B, Bo=Math.round(pb*100)-B;
   return {qa,qb,an,bn,r:[B,A,Bo,100-B-A-Bo],cat,label:C.label,spicy:cat==='spicy'};
 }
-const save=()=>store.set('overlap:'+S.n,S);
+const save=()=>store.set('overlap2:'+S.n,S);
 
 function draw(d,ghost){
   curD=d;
@@ -285,7 +293,7 @@ function render(){
       <button class="go" data-act="guess">Lock in my one guess</button>`;
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
-    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=75?'basically a circle':t+'% a circle'}.`;
+    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=85?'basically a circle':t+'% a circle'}.`;
     $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(off)}. You guessed ${last}%, off by ${off}.`;
     tween(dFor(t),dFor(last));
     $('panel').innerHTML=`<p class="score" aria-label="${stars(off)} out of 5">${squares(off)}</p><p class="hint">Dashed circles show your guess.</p>`;
@@ -296,7 +304,7 @@ function render(){
     const fitTxt=S.zone==='n'?`You're in the ${mine}% outside both circles.`:S.zone==='both'?`You're one of the ${mine}% who are both. You are the overlap.`:`You're one of the ${mine}% who are ${zoneName(S.zone,p)}.`;
     $('fit').innerHTML=p.spicy?'<p class="fit">It’s Spicy Saturday, so where you fit stays with you.</p>':showMe?`<p class="fit">${fitTxt}</p><button class="peek" data-act="peek">Hide where I fit</button>`:'<button class="peek" data-act="peek">Tap to see where you fit</button>';
     $('shareTog').hidden=p.spicy; $('shareMe').checked=!!S.shareMe;
-    $('shareText').textContent=`Overlap #${S.n}${p.spicy?' 🌶️':''}\n${p.an} × ${p.bn}\n${squares(off)} ${off===0?'bullseye':`off by ${off}%`}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'');
+    $('shareText').textContent=`Overlap #${S.n}${p.spicy?' 🌶️':''}\n${p.an} × ${p.bn}\n${squares(off)} ${off===0?'bullseye':`off by ${off}%`}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'')+`\n${SITE}`;
     renderVote(nx);
   }
   save(); window.claude?.hot?.snapshot?.(()=>S);
@@ -360,7 +368,7 @@ $('venn').addEventListener('keydown',e=>{
   $('num').textContent=S.cur+'%'; draw(dFor(S.cur));
 });
 
-function go(n){cancelAnimationFrame(anim);peek=false;S=store.get('overlap:'+n)||fresh(n);render();scrollTo({top:0})}
+function go(n){cancelAnimationFrame(anim);peek=false;S=store.get('overlap2:'+n)||fresh(n);render();scrollTo({top:0})}
 
 $('shareMe').addEventListener('change',e=>{S.shareMe=e.target.checked;render()});
 document.addEventListener('click',async e=>{
@@ -374,10 +382,14 @@ document.addEventListener('click',async e=>{
   if(a==='peek'){peek=!peek;S.phase==='done'?(draw(curD,dFor(S.guesses.at(-1))),render()):render()}
   if(a==='prev')go(Math.max(1,S.n-1));
   if(a==='next')go(S.n+1);
-  if(a==='copy'){try{await navigator.clipboard.writeText($('shareText').textContent);b.textContent='Copied'}catch(err){b.textContent='Select the text above to copy'}setTimeout(()=>b.textContent='Copy',1800)}
+  if(a==='copy'){
+    const text=$('shareText').textContent;
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(err){if(err.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(err){b.textContent='Select the text above to copy'}
+    setTimeout(()=>b.textContent='Share',1800)}
 });
 
-const start=d=>{S=d&&d.n?d:(store.get('overlap:'+baseN)||fresh(baseN));render()};
+const start=d=>{S=d&&d.n?d:(store.get('overlap2:'+baseN)||fresh(baseN));render()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

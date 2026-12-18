@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffd84d,#1f1c16);--ink:light-dark(#141414,#fff4d6);--card:light-dark(#fffdf5,#2c2820);
 --soft:light-dark(#6b5f3a,#c9bd9a);--line:light-dark(#141414,#fff4d6);
---a:#ff4f3f;--b:#1f5bff;--both:light-dark(#141414,#fff4d6);--none:light-dark(#cfc6a8,#5a5444);
+--a:#ff4f3f;--b:#1f5bff;--both:#5f66d0;--none:light-dark(#cfc6a8,#5a5444);
 --ok:#1fa35b;--mid:#f0a400;--bad:#e2372a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -59,7 +59,18 @@ ol.qs li{display:flex;gap:10px;align-items:baseline;font-weight:600}
 .hint.def{font-weight:400;color:var(--soft);font-size:15px;max-width:34em;margin:2px auto 0}
 #venn.drag{cursor:grab;touch-action:none}
 #venn.drag:active{cursor:grabbing}
-.score{text-align:center;font-size:30px;letter-spacing:4px;margin:6px 0 0}
+.pts{text-align:center;margin:8px 0 0;line-height:1}
+.pts b{display:block;font:400 clamp(52px,14vw,72px)/1 "Archivo Black",Impact,sans-serif}
+.pts span{display:block;font-weight:700;color:var(--soft);margin-top:6px}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:260px;margin:12px auto 0}
+.meter i{height:10px;border-radius:3px;background:var(--none)}.meter i.on{background:linear-gradient(90deg,var(--a),var(--b))}
+.total{text-align:center;color:var(--soft);font-size:15px;margin:10px 0 0}
+.grp{margin-top:14px}
+.gh{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:6px}
+.gh b{font:400 20px/1 "Archivo Black",Impact,sans-serif}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots i{width:10px;height:10px;border-radius:50%}
+.dots i.me{outline:3px solid var(--ink);outline-offset:2px;margin:0 4px}
 #venn text{font:700 15px "DM Sans",sans-serif}
 .big{font:400 clamp(44px,12vw,64px)/1 "Archivo Black",Impact,sans-serif;text-align:center;margin:4px 0}
 .big small{display:block;font:600 15px "DM Sans",sans-serif;color:var(--soft);margin-top:6px}
@@ -111,8 +122,8 @@ footer button{font-size:14px;padding:8px 14px}
     <div id="panel"></div>
   </section>
   <section class="card" id="result" hidden>
-    <h2>The breakdown</h2>
-    <p class="q">How everyone answered yesterday's two questions.</p>
+    <h2>If 100 people played</h2>
+    <p class="q">Each dot is one player, grouped by how they answered.</p>
     <div class="bars" id="bars"></div>
     <div id="fit"></div>
   </section>
@@ -259,9 +270,11 @@ function tween(to,ghost){
   anim=requestAnimationFrame(step);
 }
 
-const stars=diff=>{const x=Math.abs(diff);return x<=2?5:x<=5?4:x<=10?3:x<=15?2:x<=25?1:0};
-const squares=diff=>'🟩'.repeat(stars(diff))+'⬜'.repeat(5-stars(diff));
-const verdict=diff=>['Way off','Not quite','Decent','Close','So close','Bullseye'][stars(diff)];
+// 100 points for an exact guess, minus 4 for every point you're off.
+const points=off=>Math.max(0,100-4*Math.abs(off));
+const verdict=pts=>pts===100?'Bullseye':pts>=90?'So close':pts>=70?'Close':pts>=40?'Not bad':pts>0?'Not quite':'Way off';
+const meter=pts=>'🟪'.repeat(Math.round(pts/10))+'⬜'.repeat(10-Math.round(pts/10));
+function totals(){let sum=0,games=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('overlap2:')&&k!=='overlap2:'+S.n){const g=JSON.parse(localStorage.getItem(k));if(g&&g.pts!=null){sum+=g.pts;games++}}}}catch(e){}return {sum,games}}
 const zoneName=(z,p)=>({both:'both',a:`only ${p.an}`,b:`only ${p.bn}`,n:'neither'})[z];
 
 function render(){
@@ -294,17 +307,21 @@ function render(){
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
     $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=85?'basically a circle':t+'% a circle'}.`;
-    $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(off)}. You guessed ${last}%, off by ${off}.`;
+    const pts=S.pts??points(off), tot=totals(); tot.sum+=pts; tot.games++;
+    $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(pts)}. You guessed ${last}%, off by ${off}.`;
     tween(dFor(t),dFor(last));
-    $('panel').innerHTML=`<p class="score" aria-label="${stars(off)} out of 5">${squares(off)}</p><p class="hint">Dashed circles show your guess.</p>`;
+    $('panel').innerHTML=`<p class="hint">Dashed circles show your guess.</p>
+      <div class="pts"><b>${pts}</b><span>points out of 100</span></div>
+      <div class="meter" aria-hidden="true">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(pts/10)?'on':''}"></i>`).join('')}</div>
+      ${tot.games>1?`<p class="total">Your total: ${tot.sum} points from ${tot.games} games</p>`:''}`;
     const rows=[['both','Both','both'],['a',p.an+' only','a'],['b',p.bn+' only','b'],['n','Neither','none']], idx={both:0,a:1,b:2,n:3};
     const showMe=peek&&S.zone&&!p.spicy;
-    $('bars').innerHTML=rows.map(([z,l,c])=>{const v=p.r[idx[z]];return `<div class="bar${showMe&&S.zone===z?' me':''}"><span>${l}</span><i style="width:${v/Math.max(...p.r)*100}%;background:var(--${c})"></i><b>${v}%</b></div>`}).join('');
+    $('bars').innerHTML=rows.map(([z,l,c])=>{const v=p.r[idx[z]],me=showMe&&S.zone===z;return `<div class="grp"><div class="gh"><span>${l}${me?' · you’re here':''}</span><b>${v}</b></div><div class="dots" aria-label="${v} of 100 players">${[...Array(v)].map((_,i)=>`<i class="${me&&i===0?'me':''}" style="background:var(--${c})"></i>`).join('')}</div></div>`}).join('');
     const mine=S.zone?p.r[idx[S.zone]]:0;
     const fitTxt=S.zone==='n'?`You're in the ${mine}% outside both circles.`:S.zone==='both'?`You're one of the ${mine}% who are both. You are the overlap.`:`You're one of the ${mine}% who are ${zoneName(S.zone,p)}.`;
     $('fit').innerHTML=p.spicy?'<p class="fit">It’s Spicy Saturday, so where you fit stays with you.</p>':showMe?`<p class="fit">${fitTxt}</p><button class="peek" data-act="peek">Hide where I fit</button>`:'<button class="peek" data-act="peek">Tap to see where you fit</button>';
     $('shareTog').hidden=p.spicy; $('shareMe').checked=!!S.shareMe;
-    $('shareText').textContent=`Overlap #${S.n}${p.spicy?' 🌶️':''}\n${p.an} × ${p.bn}\n${squares(off)} ${off===0?'bullseye':`off by ${off}%`}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'')+`\n${SITE}`;
+    $('shareText').textContent=`Overlap #${S.n} · ${p.spicy?'🌶️ Spicy Saturday':p.label}\n${meter(pts)} ${pts}/100${pts===100?' 🎯':''}\n${p.an} × ${p.bn}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'')+`\n${SITE}`;
     renderVote(nx);
   }
   save(); window.claude?.hot?.snapshot?.(()=>S);
@@ -377,7 +394,7 @@ document.addEventListener('click',async e=>{
   if(a==='zone')pickZone(b.dataset.z);
   if(a==='start'){S.phase='guess';render()}
   if(a==='change'){S.phase='place';S.from=null;render()}
-  if(a==='guess'){S.guesses=[S.cur];S.phase='done';render()}
+  if(a==='guess'){S.guesses=[S.cur];S.pts=points(t-S.cur);S.phase='done';render()}
   if(a==='vote'){const T=S.tom;T[T.a==null?'a':'b']=b.dataset.v;if(T.b!=null){T.locked=true;if(puz(S.n+1).spicy){T.a=T.b=null;T.spicy=true}}renderVote(puz(S.n+1));save();window.claude?.hot?.snapshot?.(()=>S)}
   if(a==='peek'){peek=!peek;S.phase==='done'?(draw(curD,dFor(S.guesses.at(-1))),render()):render()}
   if(a==='prev')go(Math.max(1,S.n-1));

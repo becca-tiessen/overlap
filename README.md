@@ -8,18 +8,48 @@ A daily guessing game built on the "the Venn diagram of X and Y is a circle" mem
 
 Answers stay private by default. Saturdays are Spicy Saturday: anonymous questions, nothing about you is saved or shown.
 
-## Status
+## How it works
 
-Prototype. The puzzle data is made up and votes are only saved in each player's own browser.
+- **Every day's result is yesterday's votes.** After guessing, players answer tomorrow's two yes/no questions. Votes are anonymous: each phone gets a random id, and the database only keeps a one-way hash of it per day, so one phone votes once and days can't be linked.
+- **A new puzzle starts at midnight Central time** (`TZ` in `lib/game.js`). Votes are only accepted for the next day, so each day's result is final once it starts.
+- **The night before launch is a warm-up**: the site only asks day #1's questions, so day #1 has real answers.
+- **Thin days fall back to an estimate.** Under 5 votes (`MIN_VOTES`), a day uses its estimate and says so on screen.
+- **Launch week is hand-picked** in `migrations/0002_seed.sql`. After that, each day picks a random pair from that weekday's category and saves it, so it never changes.
+
+## Code
+
+- `public/index.html`: the whole game page.
+- `functions/api/day.js`: `GET /api/day` returns today's puzzle and results, and tomorrow's questions.
+- `functions/api/vote.js`, `functions/api/guess.js`: record anonymous votes and guesses.
+- `lib/game.js`: the daily clock, puzzle picking and vote counting.
+- `migrations/`: the Cloudflare D1 database tables and the question pool.
 
 ## Run locally
 
 ```bash
-python3 -m http.server 8000 --directory public
+npx wrangler d1 migrations apply overlap --local
 ```
+
+```bash
+npx wrangler pages dev
+```
+
+Locally, add `?n=3` to the address to play any day.
+
+## Add or change questions
+
+```bash
+npx wrangler d1 execute overlap --remote --command "INSERT INTO questions (id, category, text, group_name, est_yes) VALUES ('sock-sleepers', 'habits', 'Do you sleep with socks on?', 'Sock sleepers', 0.3)"
+```
+
+To schedule a specific pair, insert a row into `puzzles` for that day before it starts.
 
 ## Deploy (Cloudflare Pages)
 
 ```bash
-npx wrangler pages deploy public --project-name overlap --branch main
+npx wrangler d1 migrations apply overlap --remote
+```
+
+```bash
+npx wrangler pages deploy --branch main
 ```

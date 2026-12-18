@@ -10,6 +10,7 @@
 <meta property="og:url" content="https://overlap-270.pages.dev/">
 <meta name="theme-color" content="#ffd84d">
 <meta name="color-scheme" content="light only">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 36'%3E%3Ccircle cx='18' cy='18' r='15' fill='%23ff4f3f' fill-opacity='.85'/%3E%3Ccircle cx='34' cy='18' r='15' fill='%231f5bff' fill-opacity='.8'/%3E%3C/svg%3E">
 <title>Overlap</title>
 <meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Each day pairs two random questions from that day's category (habits, wildcards, debates), answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +35,9 @@ h1{font:400 clamp(34px,7vw,46px)/1.05 "Archivo Black",Impact,sans-serif;margin:0
 h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin:0 0 6px}
 .q{margin:0;color:var(--soft)}
 .q:empty{display:none}
+.blank{display:inline-block;min-width:2.6em;text-align:center;border-bottom:4px solid var(--ink);line-height:1.1}
+.blank.ans{background:var(--ink);color:var(--card);border:0;border-radius:8px;padding:0 8px}
+.cap{text-align:center;color:var(--soft);font-size:15px;margin:6px 0 0;line-height:1.4}
 .ask{color:var(--ink);font-size:18px;font-weight:600;line-height:1.35}
 .ask b{display:inline-block;min-width:2.6em;text-align:center;border-bottom:3px solid var(--ink)}
 .spicy{display:inline-block;background:var(--a);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin:0 0 10px}
@@ -96,7 +100,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:700}
 .bar.me span::after{content:" ← you";color:var(--soft);font-weight:700}
 .fit{font-weight:700;font-size:18px;margin:14px 0 0}
-pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;font:15px/1.5 ui-monospace,Menlo,monospace;margin:10px 0}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;font:600 16px/1.5 "DM Sans",system-ui,sans-serif;margin:10px 0}
 .tq{display:grid;gap:12px;margin-top:10px}
 .tq div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
 .tq .row button{min-width:70px}
@@ -104,6 +108,18 @@ pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;fo
 footer{padding-bottom:40px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 footer button{font-size:14px;padding:8px 14px}
 [hidden]{display:none!important}
+@media(min-width:960px){
+  body.done header,body.done main,body.done footer{max-width:1100px}
+  body.done main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;align-items:start}
+  body.done #game{grid-row:1/span 3}
+  body.done #share,body.done #tomorrow,body.done #result{grid-column:2}
+}
+@media(hover:hover){
+  button:not(:disabled){transition:transform .12s,box-shadow .12s}
+  button:not(:disabled):hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--line)}
+  button.go:not(:disabled):hover{box-shadow:3px 3px 0 var(--a)}
+  .me button:hover,.peek:hover{box-shadow:none;transform:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -124,12 +140,6 @@ footer button{font-size:14px;padding:8px 14px}
     <svg id="venn" viewBox="0 0 400 275" role="img" tabindex="0" aria-label="Venn diagram"></svg>
     <div id="panel"></div>
   </section>
-  <section class="card" id="result" hidden>
-    <h2>If 100 people played</h2>
-    <p class="q">Each dot is one player, grouped by how they answered.</p>
-    <div class="bars" id="bars"></div>
-    <div id="fit"></div>
-  </section>
   <section class="card" id="share" hidden>
     <h2>Share your score</h2>
     <pre id="shareText"></pre>
@@ -141,6 +151,12 @@ footer button{font-size:14px;padding:8px 14px}
     <p class="q" id="tomSub"></p>
     <div id="tq"></div>
     <p class="fit" id="locked" hidden></p>
+  </section>
+  <section class="card" id="result" hidden>
+    <h2>If 100 people played</h2>
+    <p class="q">Each dot is one player, grouped by how they answered.</p>
+    <div class="bars" id="bars"></div>
+    <div id="fit"></div>
   </section>
 </main>
 <footer>
@@ -279,6 +295,7 @@ const points=off=>Math.max(0,100-4*Math.abs(off));
 const verdict=pts=>pts===100?'Bullseye':pts>=90?'So close':pts>=70?'Close':pts>=40?'Not bad':pts>0?'Not quite':'Way off';
 const meter=pts=>'🟪'.repeat(Math.round(pts/10))+'⬜'.repeat(10-Math.round(pts/10));
 function totals(){let sum=0,games=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('overlap2:')&&k!=='overlap2:'+S.n){const g=JSON.parse(localStorage.getItem(k));if(g&&g.pts!=null){sum+=g.pts;games++}}}}catch(e){}return {sum,games}}
+const meme=(p,x)=>`The Venn diagram of <span style="color:var(--a)">${p.an.toLowerCase()}</span> and <span style="color:var(--b)">${p.bn.toLowerCase()}</span> is ${x} a circle.`;
 const zoneName=(z,p)=>({both:'both',a:`only ${p.an}`,b:`only ${p.bn}`,n:'neither'})[z];
 
 function render(){
@@ -297,25 +314,25 @@ function render(){
   $('me').hidden=S.phase!=='guess'||p.spicy;
   if(S.phase==='guess'&&!p.spicy)$('me').innerHTML=`<span>Your spot is saved${S.from?' from yesterday’s vote':''}${peek?`: <b>${zl}</b>`:''}</span><button data-act="peek">${peek?'hide':'show'}</button><button data-act="change">change</button>`;
   ['result','share','tomorrow'].forEach(i=>$(i).hidden=!done);
+  document.body.classList.toggle('done',done);
   if(S.phase==='place'){
     $('title').textContent='Where do you fit?';
     $('sub').textContent=S.missed?'You missed yesterday’s vote. No problem, just tap your spot.':'Tap your spot in the diagram.';
     draw(R);
     $('panel').innerHTML=`<button class="go" data-act="start" ${S.zone?'':'disabled'}>${S.zone?'That’s me. Next':'Tap your spot first'}</button>`;
   } else if(S.phase==='guess'){
-    $('title').textContent='How much of a circle is it?';
-    $('sub').innerHTML=`The Venn diagram of <span style="color:var(--a)">${p.an.toLowerCase()}</span> and <span style="color:var(--b)">${p.bn.toLowerCase()}</span> is <b id="blank">${S.cur}%</b> a circle.`;
+    $('title').innerHTML=meme(p,`<b class="blank" id="blank">${S.cur}%</b>`);
+    $('sub').textContent='';
     draw(dFor(S.cur));
-    $('panel').innerHTML=`<p class="big"><span id="num">${S.cur}%</span><small>a circle</small></p>
-      <p class="hint def">Drag the circles to fill in the blank. 0% means no one is both. 100% means they’re the exact same people.</p>
+    $('panel').innerHTML=`<p class="cap">Drag the circles to fill in the blank${matchMedia('(pointer:fine)').matches?' (or use the ← → keys)':''}.<br>0% = no one is both · 100% = the exact same people</p>
       <button class="go" data-act="guess">Lock in my one guess</button>`;
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
-    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=85?'basically a circle':t+'% a circle'}.`;
+    $('title').innerHTML=t>=85?meme(p,'<b class="blank ans">basically</b>').replace(' a circle.',' a circle.'):meme(p,`<b class="blank ans">${t}%</b>`);
     const pts=S.pts??points(off), tot=totals(); tot.sum+=pts; tot.games++;
     $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(pts)}. You guessed ${last}%, off by ${off}.`;
     tween(dFor(t),dFor(last));
-    $('panel').innerHTML=`<p class="hint">Dashed circles show your guess.</p>
+    $('panel').innerHTML=`<p class="cap">Dashed circles show your guess.</p>
       <div class="pts"><b>${pts}</b><span>points out of 100</span></div>
       <div class="meter" aria-hidden="true">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(pts/10)?'on':''}"></i>`).join('')}</div>
       ${tot.games>1?`<p class="total">Your total: ${tot.sum} points from ${tot.games} games</p>`:''}`;
@@ -367,7 +384,7 @@ $('venn').addEventListener('click',e=>{
 });
 
 const setD=d=>{d=Math.max(0,Math.min(2*R,d));S.cur=Math.round(jac(d)*100);showCur();draw(d)};
-const showCur=()=>{$('num').textContent=S.cur+'%';if($('blank'))$('blank').textContent=S.cur+'%'};
+const showCur=()=>{if($('blank'))$('blank').textContent=S.cur+'%'};
 let drag=null;
 const svgX=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('venn').getScreenCTM().inverse()).x;
 $('venn').addEventListener('pointerdown',e=>{
@@ -383,7 +400,8 @@ $('venn').addEventListener('pointermove',e=>{
 const endDrag=()=>{if(!drag)return;drag=null;save();window.claude?.hot?.snapshot?.(()=>S)};
 $('venn').addEventListener('pointerup',endDrag);
 $('venn').addEventListener('pointercancel',endDrag);
-$('venn').addEventListener('keydown',e=>{
+document.addEventListener('keydown',e=>{
+  if(e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   if(S.phase==='place'){const o=['a','both','b','n'],k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();pickZone(o[(o.indexOf(S.zone)+k+4)%4]);return}
   if(S.phase!=='guess')return;
   const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]; if(!k)return;

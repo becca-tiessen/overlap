@@ -33,6 +33,8 @@ h1{font:400 clamp(34px,7vw,46px)/1.05 "Archivo Black",Impact,sans-serif;margin:0
 h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin:0 0 6px}
 .q{margin:0;color:var(--soft)}
 .q:empty{display:none}
+.ask{color:var(--ink);font-size:18px;font-weight:600;line-height:1.35}
+.ask b{display:inline-block;min-width:2.6em;text-align:center;border-bottom:3px solid var(--ink)}
 .spicy{display:inline-block;background:var(--a);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin:0 0 10px}
 .spicy.plain{background:none;color:var(--ink);border:2px solid var(--line)}
 .vq{font:400 clamp(20px,4.4vw,24px)/1.2 "Archivo Black",Impact,sans-serif;margin:14px 0 4px}
@@ -249,7 +251,7 @@ function draw(d,ghost){
   if(zp&&S.pt){const c=[S.pt.x+refX(S.zone,d),S.pt.y];if(fits(c[0],c[1],S.zone,d))zp=c}
   const g=ghost==null?'':[200-ghost/2,200+ghost/2].map(x=>`<circle cx="${x}" cy="${CY}" r="${R}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6" opacity=".55"/>`).join('');
   $('venn').innerHTML=
-   `<rect x="3" y="46" width="394" height="226" rx="18" fill="${S.zone==='n'&&(S.phase==='place'||peek)?'var(--none)':'transparent'}" fill-opacity=".45" stroke="var(--soft)" stroke-width="2" stroke-dasharray="7 6"/>`+
+   `<rect x="3" y="46" width="394" height="226" rx="18" fill="${S.zone==='n'&&(S.phase==='place'||peek)?'var(--none)':'transparent'}" fill-opacity=".45" stroke="var(--soft)" stroke-width="2"/>`+
    `<text x="18" y="262" fill="var(--soft)">Neither</text>`+
    `<circle cx="${ax}" cy="${CY}" r="${R}" fill="var(--a)" fill-opacity=".8"/>`+
    `<circle cx="${bx}" cy="${CY}" r="${R}" fill="var(--b)" fill-opacity=".72"/>`+
@@ -288,6 +290,7 @@ function render(){
   $('spicy').hidden=false; $('spicy').classList.toggle('plain',!p.spicy);
   $('spicy').textContent=p.spicy?'🌶️ Spicy Saturday · nothing about you is saved or shown':p.label;
   $('qs').hidden=S.phase!=='place';
+  $('sub').classList.toggle('ask',S.phase==='guess');
   const zl={both:'Both',a:p.an+' only',b:p.bn+' only',n:'Neither'}[S.zone];
   $('me').hidden=S.phase!=='guess'||p.spicy;
   if(S.phase==='guess'&&!p.spicy)$('me').innerHTML=`<span>Your spot is saved${S.from?' from yesterday’s vote':''}${peek?`: <b>${zl}</b>`:''}</span><button data-act="peek">${peek?'hide':'show'}</button><button data-act="change">change</button>`;
@@ -299,10 +302,10 @@ function render(){
     $('panel').innerHTML=`<button class="go" data-act="start" ${S.zone?'':'disabled'}>${S.zone?'That’s me. Next':'Tap your spot first'}</button>`;
   } else if(S.phase==='guess'){
     $('title').textContent='How much of a circle is it?';
-    $('sub').textContent='';
+    $('sub').innerHTML=`The Venn diagram of <span style="color:var(--a)">${p.an.toLowerCase()}</span> and <span style="color:var(--b)">${p.bn.toLowerCase()}</span> is <b id="blank">${S.cur}%</b> a circle.`;
     draw(dFor(S.cur));
     $('panel').innerHTML=`<p class="big"><span id="num">${S.cur}%</span><small>a circle</small></p>
-      <p class="hint def">Drag the circles. 0% means no one is both. 100% means they’re the exact same people.</p>
+      <p class="hint def">Drag the circles to fill in the blank. 0% means no one is both. 100% means they’re the exact same people.</p>
       <button class="go" data-act="guess">Lock in my one guess</button>`;
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
@@ -361,7 +364,8 @@ $('venn').addEventListener('click',e=>{
   pickZone(z,{x:x-refX(z,curD),y});
 });
 
-const setD=d=>{d=Math.max(0,Math.min(2*R,d));S.cur=Math.round(jac(d)*100);$('num').textContent=S.cur+'%';draw(d)};
+const setD=d=>{d=Math.max(0,Math.min(2*R,d));S.cur=Math.round(jac(d)*100);showCur();draw(d)};
+const showCur=()=>{$('num').textContent=S.cur+'%';if($('blank'))$('blank').textContent=S.cur+'%'};
 let drag=null;
 const svgX=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('venn').getScreenCTM().inverse()).x;
 $('venn').addEventListener('pointerdown',e=>{
@@ -382,7 +386,7 @@ $('venn').addEventListener('keydown',e=>{
   if(S.phase!=='guess')return;
   const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]; if(!k)return;
   e.preventDefault(); S.cur=Math.max(0,Math.min(100,S.cur+k*(e.shiftKey?5:1)));
-  $('num').textContent=S.cur+'%'; draw(dFor(S.cur));
+  showCur(); draw(dFor(S.cur));
 });
 
 function go(n){cancelAnimationFrame(anim);peek=false;S=store.get('overlap2:'+n)||fresh(n);render();scrollTo({top:0})}

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlap</title>
+<meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd84d,#1f1c16);--ink:light-dark(#141414,#fff4d6);--card:light-dark(#fffdf5,#2c2820);
+--soft:light-dark(#6b5f3a,#c9bd9a);--line:light-dark(#141414,#fff4d6);
+--a:#ff4f3f;--b:#1f5bff;--both:light-dark(#141414,#fff4d6);--none:light-dark(#cfc6a8,#5a5444);
+--ok:#1fa35b;--mid:#f0a400;--bad:#e2372a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;padding-top:24px;padding-bottom:8px}
+header svg{width:52px;height:36px;flex:none}
+h1{font:400 clamp(34px,7vw,46px)/1.05 "Archivo Black",Impact,sans-serif;margin:0;letter-spacing:-.01em}
+#meta{margin:0 0 0 auto;font-weight:700;text-align:right;line-height:1.2}
+#meta small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.card{background:var(--card);border:2.5px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:6px 6px 0 var(--line)}
+h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin:0 0 6px}
+.q{margin:0;color:var(--soft)}
+.q:empty{display:none}
+.spicy{display:inline-block;background:var(--a);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin:0 0 10px}
+.vq{font:400 clamp(20px,4.4vw,24px)/1.2 "Archivo Black",Impact,sans-serif;margin:14px 0 4px}
+.vbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.vbtn button{font-size:18px;min-height:56px}
+.peek{width:100%;margin-top:14px;border-style:dashed}
+.tog{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--ink)}
+ol.qs{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+ol.qs li{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;transform:translateY(2px)}
+#venn{width:100%;height:auto;display:block;margin:8px 0 2px;touch-action:manipulation}
+#venn.pick{cursor:crosshair}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 16px}
+.prog i{height:6px;border-radius:3px;background:var(--none)}.prog i.on{background:var(--ink)}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:700;color:var(--soft)}
+.steps li{display:flex;align-items:center;gap:6px}
+.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;font-size:13px}
+.steps .now{color:var(--ink)}.steps .now b{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.steps .did b{background:var(--ok);border-color:var(--ok);color:#fff}
+.me{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 0;color:var(--soft)}
+.me b{color:var(--ink)}
+.me button{border:0;background:none;padding:0 4px;min-height:44px;font-size:15px;text-decoration:underline;color:var(--ink)}
+.hint.def{font-weight:400;color:var(--soft);font-size:15px;max-width:34em;margin:2px auto 0}
+#venn.drag{cursor:grab;touch-action:none}
+#venn.drag:active{cursor:grabbing}
+.score{text-align:center;font-size:30px;letter-spacing:4px;margin:6px 0 0}
+#venn text{font:700 15px "DM Sans",sans-serif}
+.big{font:400 clamp(44px,12vw,64px)/1 "Archivo Black",Impact,sans-serif;text-align:center;margin:4px 0}
+.big small{display:block;font:600 15px "DM Sans",sans-serif;color:var(--soft);margin-top:6px}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 16px "DM Sans",sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:2.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--card);width:100%;margin-top:8px;font-size:17px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,#venn:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.zones button{border-radius:14px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:8px;margin:6px 0}
+.chip{padding:4px 12px;border-radius:999px;font-weight:700;color:#fff;font-size:15px}
+.hint{text-align:center;font-weight:700;margin:4px 0 0;min-height:24px}
+.bars{display:grid;gap:10px;margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-weight:600}
+.bar i{display:block;height:22px;border-radius:6px}
+.bar b{text-align:right}
+.you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:700}
+.bar.me span::after{content:" ← you";color:var(--soft);font-weight:700}
+.fit{font-weight:700;font-size:18px;margin:14px 0 0}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;font:15px/1.5 ui-monospace,Menlo,monospace;margin:10px 0}
+.tq{display:grid;gap:12px;margin-top:10px}
+.tq div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+.tq .row button{min-width:70px}
+.muted{color:var(--soft);font-size:14px}
+footer{padding-bottom:40px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+footer button{font-size:14px;padding:8px 14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 52 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="var(--a)" fill-opacity=".85"/><circle cx="34" cy="18" r="15" fill="var(--b)" fill-opacity=".8"/></svg>
+  <h1>Overlap</h1>
+  <p id="meta"></p>
+</header>
+<main>
+  <section class="card" id="game">
+    <div class="prog" id="steps" role="img"></div>
+    <span class="spicy" id="spicy" hidden>🌶️ Spicy Saturday · nothing about you is saved or shown</span>
+    <h2 id="title"></h2>
+    <p class="q" id="sub"></p>
+    <ol class="qs" id="qs"></ol>
+    <div class="me" id="me" hidden></div>
+    <svg id="venn" viewBox="0 0 400 275" role="img" tabindex="0" aria-label="Venn diagram"></svg>
+    <div id="panel"></div>
+  </section>
+  <section class="card" id="result" hidden>
+    <h2>The breakdown</h2>
+    <p class="q">How everyone answered yesterday's two questions.</p>
+    <div class="bars" id="bars"></div>
+    <div id="fit"></div>
+  </section>
+  <section class="card" id="share" hidden>
+    <h2>Share your score</h2>
+    <pre id="shareText"></pre>
+    <label class="tog" id="shareTog"><input type="checkbox" id="shareMe"> Include where I fit</label>
+    <button class="go" id="copy" data-act="copy">Copy</button>
+  </section>
+  <section class="card" id="tomorrow" hidden>
+    <h2 id="tomTitle">Vote for tomorrow</h2>
+    <p class="q" id="tomSub"></p>
+    <div id="tq"></div>
+    <p class="fit" id="locked" hidden></p>
+  </section>
+</main>
+<footer>
+  <span class="muted">Prototype: the data is made up.</span>
+  <span class="row"><button data-act="prev">Previous day</button><button data-act="next">Next day</button></span>
+</footer>
+<script>
+{
+const P=[
+ {qa:'Do you recline your seat on planes?',qb:'Would you happily eat chicken nuggets for dinner?',an:'Recliners',bn:'Nugget people',r:[22,14,38,26]},
+ {qa:'Have you ever replied-all to a whole company?',qb:'Do you own a label maker?',an:'Reply-allers',bn:'Label makers',r:[9,17,12,62]},
+ {qa:'Do you sing in the car?',qb:'Do you dance in the kitchen?',an:'Car singers',bn:'Kitchen dancers',r:[47,13,8,32]},
+ {qa:'Do you have 1,000+ unread emails?',qb:'Do you put the milk back with one sip left?',an:'Inbox chaos',bn:'Milk leavers',r:[21,19,13,47]},
+ {qa:'Do you shower at night?',qb:'Do you sleep with socks on?',an:'Night showerers',bn:'Sock sleepers',r:[20,25,10,45]},
+ {qa:'Have you named your car?',qb:'Do you talk to your plants?',an:'Car namers',bn:'Plant talkers',r:[19,7,16,58]},
+ {qa:'Do you put pineapple on pizza?',qb:'Do you clap when the plane lands?',an:'Pineapple people',bn:'Plane clappers',r:[18,16,14,52]},
+ {qa:'Do you still write paper checks?',qb:'Do you have a landline?',an:'Check writers',bn:'Landline havers',r:[11,9,4,76]},
+ {qa:'Do you eat cereal for dinner?',qb:'Do you put ketchup on eggs?',an:'Cereal diners',bn:'Ketchup eggers',r:[17,30,10,43]},
+ {qa:'Do you text just "k"?',qb:'Do you send voice memos?',an:'"k" texters',bn:'Voice memo-ers',r:[8,10,22,60]}
+];
+const SP=[
+ {qa:'Have you ever cheated on a partner?',qb:'Do you order your steak well done?',an:'Cheaters',bn:'Well-done steak people',r:[4,10,14,72]},
+ {qa:'Have you ever read someone else’s texts behind their back?',qb:'Do you still check your ex’s social media?',an:'Text snoopers',bn:'Ex checkers',r:[19,12,15,54]},
+ {qa:'Have you ever ghosted someone?',qb:'Do you pee in the shower?',an:'Ghosters',bn:'Shower pee-ers',r:[24,18,21,37]},
+ {qa:'Have you ever lied about your age?',qb:'Have you ever re-gifted a present?',an:'Age fibbers',bn:'Re-gifters',r:[16,9,28,47]}
+];
+const LAUNCH=new Date(2026,11,17), R=95, CY=150, $=i=>document.getElementById(i);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const baseN=Math.round((today()-LAUNCH)/864e5)+1;
+const J=p=>Math.round(p.r[0]/(p.r[0]+p.r[1]+p.r[2])*100);
+const lens=d=>d>=2*R?0:2*R*R*Math.acos(d/(2*R))-(d/2)*Math.sqrt(4*R*R-d*d);
+const jac=d=>{const L=lens(d);return L/(2*Math.PI*R*R-L)};
+const dFor=pct=>{const t=pct/100;let lo=0,hi=2*R;for(let i=0;i<40;i++){const m=(lo+hi)/2;jac(m)>t?lo=m:hi=m}return (lo+hi)/2};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let S, curD=R, anim=0, peek=false;
+const fresh=n=>{
+  const s={n,phase:'place',zone:null,cur:50,guesses:[],tom:{a:null,b:null,locked:false},from:null};
+  const y=store.get('overlap:'+(n-1))?.tom;
+  if(isSpicy(n)){s.phase='guess';return s}
+  if(y?.locked&&y.a){s.from={a:y.a,b:y.b};s.zone=y.a==='yes'?(y.b==='yes'?'both':'a'):(y.b==='yes'?'b':'n');s.phase='guess'}
+  else for(let k=1;k<=30;k++)if(store.get('overlap:'+(n-k))){s.missed=true;break}
+  return s};
+const dateOf=n=>new Date(LAUNCH.getFullYear(),LAUNCH.getMonth(),LAUNCH.getDate()+n-1);
+const isSpicy=n=>dateOf(n).getDay()===6;
+const mod=(a,m)=>((a%m)+m)%m;
+const puz=n=>isSpicy(n)?{...SP[mod(Math.floor(n/7),SP.length)],spicy:true}:P[mod(n-1,P.length)];
+const save=()=>store.set('overlap:'+S.n,S);
+
+function draw(d,ghost){
+  curD=d;
+  const p=puz(S.n), ax=200-d/2, bx=200+d/2, pick=S.phase==='place';
+  let zp=S.zone&&home(S.zone,d);
+  if(S.phase==='guess'||(S.phase==='done'&&!peek))zp=null;
+  if(zp&&S.pt){const c=[S.pt.x+refX(S.zone,d),S.pt.y];if(fits(c[0],c[1],S.zone,d))zp=c}
+  const g=ghost==null?'':[200-ghost/2,200+ghost/2].map(x=>`<circle cx="${x}" cy="${CY}" r="${R}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6" opacity=".55"/>`).join('');
+  $('venn').innerHTML=
+   `<rect x="3" y="46" width="394" height="226" rx="18" fill="${S.zone==='n'&&(S.phase==='place'||peek)?'var(--none)':'transparent'}" fill-opacity=".45" stroke="var(--soft)" stroke-width="2" stroke-dasharray="7 6"/>`+
+   `<text x="18" y="262" fill="var(--soft)">Neither</text>`+
+   `<circle cx="${ax}" cy="${CY}" r="${R}" fill="var(--a)" fill-opacity=".8"/>`+
+   `<circle cx="${bx}" cy="${CY}" r="${R}" fill="var(--b)" fill-opacity=".72"/>`+
+   `<circle cx="${ax}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+
+   `<circle cx="${bx}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+g+
+   (S.phase==='guess'?[Math.max(22,ax-R),Math.min(378,bx+R)].map(x=>`<g transform="translate(${x},${CY})" pointer-events="none"><circle r="20" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="7" text-anchor="middle" fill="var(--ink)" style="font-size:20px">⇆</text></g>`).join(''):'')+
+   `<text x="194" y="34" text-anchor="end" fill="var(--a)">${p.an}</text><text x="206" y="34" fill="var(--b)">${p.bn}</text>`+
+   (zp?`<g transform="translate(${zp[0]},${zp[1]})"><circle r="17" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="5" text-anchor="middle" fill="var(--ink)" style="font-size:12px">you</text></g>`:'');
+  $('venn').classList.toggle('pick',pick);
+  $('venn').classList.toggle('drag',S.phase==='guess');
+  $('venn').setAttribute('aria-label',`Venn diagram of ${p.an} and ${p.bn}, ${Math.round(jac(d)*100)}% overlap`);
+}
+
+function tween(to,ghost){
+  cancelAnimationFrame(anim);
+  const from=curD, t0=performance.now(), dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:900;
+  const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1, e=1-(1-k)**3;draw(from+(to-from)*e,ghost);if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+
+const stars=diff=>{const x=Math.abs(diff);return x<=2?5:x<=5?4:x<=10?3:x<=15?2:x<=25?1:0};
+const squares=diff=>'🟩'.repeat(stars(diff))+'⬜'.repeat(5-stars(diff));
+const verdict=diff=>['Way off','Not quite','Decent','Close','So close','Bullseye'][stars(diff)];
+const zoneName=(z,p)=>({both:'both',a:`only ${p.an}`,b:`only ${p.bn}`,n:'neither'})[z];
+
+function render(){
+  const p=puz(S.n), t=J(p), nx=puz(S.n+1);
+  $('meta').innerHTML=`#${S.n}<small>${S.n===baseN?'today':dateOf(S.n).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small>`;
+  $('qs').innerHTML=[[p.qa,'a'],[p.qb,'b']].map(([q,c])=>`<li><span class="dot" style="background:var(--${c})"></span><span>${q}${S.from?` <span class="you">You said ${S.from[c]==='yes'?'yes':'no'}</span>`:''}</span></li>`).join('');
+  const done=S.phase==='done', steps=p.spicy?['guess','done']:['place','guess','done'], ph=steps.indexOf(S.phase);
+  $('steps').style.gridTemplateColumns=`repeat(${steps.length},1fr)`;
+  $('steps').innerHTML=steps.map((x,i)=>`<i class="${i<=ph?'on':''}"></i>`).join('');
+  $('steps').setAttribute('aria-label',`Step ${ph+1} of ${steps.length}`);
+  $('spicy').hidden=!p.spicy;
+  $('qs').hidden=S.phase!=='place';
+  const zl={both:'Both',a:p.an+' only',b:p.bn+' only',n:'Neither'}[S.zone];
+  $('me').hidden=S.phase!=='guess'||p.spicy;
+  if(S.phase==='guess'&&!p.spicy)$('me').innerHTML=`<span>Your spot is saved${S.from?' from yesterday’s vote':''}${peek?`: <b>${zl}</b>`:''}</span><button data-act="peek">${peek?'hide':'show'}</button><button data-act="change">change</button>`;
+  ['result','share','tomorrow'].forEach(i=>$(i).hidden=!done);
+  if(S.phase==='place'){
+    $('title').textContent='Where do you fit?';
+    $('sub').textContent=S.missed?'You missed yesterday’s vote. No problem, just tap your spot.':'Tap your spot in the diagram.';
+    draw(R);
+    $('panel').innerHTML=`<button class="go" data-act="start" ${S.zone?'':'disabled'}>${S.zone?'That’s me. Next':'Tap your spot first'}</button>`;
+  } else if(S.phase==='guess'){
+    $('title').textContent='How much of a circle is it?';
+    $('sub').textContent='';
+    draw(dFor(S.cur));
+    $('panel').innerHTML=`<p class="big"><span id="num">${S.cur}%</span><small>a circle</small></p>
+      <p class="hint def">Drag the circles. 0% means no one is both. 100% means they’re the exact same people.</p>
+      <button class="go" data-act="guess">Lock in my one guess</button>`;
+  } else {
+    const last=S.guesses.at(-1), off=Math.abs(t-last);
+    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=60?'basically a circle':t+'% a circle'}.`;
+    $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(off)}. You guessed ${last}%, off by ${off}.`;
+    tween(dFor(t),dFor(last));
+    $('panel').innerHTML=`<p class="score" aria-label="${stars(off)} out of 5">${squares(off)}</p><p class="hint">Dashed circles show your guess.</p>`;
+    const rows=[['both','Both','both'],['a',p.an+' only','a'],['b',p.bn+' only','b'],['n','Neither','none']], idx={both:0,a:1,b:2,n:3};
+    const showMe=peek&&S.zone&&!p.spicy;
+    $('bars').innerHTML=rows.map(([z,l,c])=>{const v=p.r[idx[z]];return `<div class="bar${showMe&&S.zone===z?' me':''}"><span>${l}</span><i style="width:${v/Math.max(...p.r)*100}%;background:var(--${c})"></i><b>${v}%</b></div>`}).join('');
+    const mine=S.zone?p.r[idx[S.zone]]:0;
+    const fitTxt=S.zone==='n'?`You're in the ${mine}% outside both circles.`:S.zone==='both'?`You're one of the ${mine}% who are both. You are the overlap.`:`You're one of the ${mine}% who are ${zoneName(S.zone,p)}.`;
+    $('fit').innerHTML=p.spicy?'<p class="fit">It’s Spicy Saturday, so where you fit stays with you.</p>':showMe?`<p class="fit">${fitTxt}</p><button class="peek" data-act="peek">Hide where I fit</button>`:'<button class="peek" data-act="peek">Tap to see where you fit</button>';
+    $('shareTog').hidden=p.spicy; $('shareMe').checked=!!S.shareMe;
+    $('shareText').textContent=`Overlap #${S.n}${p.spicy?' 🌶️':''}\n${p.an} × ${p.bn}\n${squares(off)} ${off===0?'bullseye':`off by ${off}%`}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'');
+    renderVote(nx);
+  }
+  save(); window.claude?.hot?.snapshot?.(()=>S);
+}
+
+function renderVote(nx){
+  const T=S.tom, qi=T.a==null?0:1;
+  $('tomTitle').textContent=nx.spicy?'Tomorrow is Spicy Saturday 🌶️':'Vote for tomorrow';
+  $('tomSub').textContent=nx.spicy?'Be honest. These answers are counted anonymously and never saved on this device.':'Answer honestly. Only the totals are ever shown.';
+  $('tq').hidden=T.locked; $('locked').hidden=!T.locked;
+  if(!T.locked)$('tq').innerHTML=`<p class="muted" style="margin:10px 0 0">Question ${qi+1} of 2</p><p class="vq">${qi?nx.qb:nx.qa}</p>
+    <div class="vbtn"><button data-act="vote" data-v="yes">Yes</button><button data-act="vote" data-v="no">No</button></div>`;
+  tick();
+}
+function tick(){
+  if(!S.tom.locked)return;
+  const now=new Date(), m=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1), s=Math.max(0,Math.floor((m-now)/1000));
+  const h=Math.floor(s/3600), mi=Math.floor(s%3600/60), se=s%60;
+  $('locked').textContent=`Locked in ✓ See how everyone answered in ${h}h ${String(mi).padStart(2,'0')}m ${String(se).padStart(2,'0')}s.`;
+}
+setInterval(tick,1000);
+
+function pickZone(z,pt){S.zone=z;S.pt=pt||null;render()}
+function zoneAt(x,y,d){const inA=Math.hypot(x-(200-d/2),y-CY)<R, inB=Math.hypot(x-(200+d/2),y-CY)<R;return inA&&inB?'both':inA?'a':inB?'b':'n'}
+function refX(z,d){return {a:200-d/2,b:200+d/2,both:200,n:0}[z]}
+const M=21, home=(z,d)=>({both:[200,CY],a:[200-R,CY],b:[200+R,CY],n:[364,238]})[z];
+function fits(x,y,z,d){
+  const da=Math.hypot(x-(200-d/2),y-CY), db=Math.hypot(x-(200+d/2),y-CY), inA=da+M<=R, outA=da-M>=R, inB=db+M<=R, outB=db-M>=R;
+  return x>=3+M&&x<=397-M&&y>=46+M&&y<=272-M&&({both:inA&&inB,a:inA&&outB,b:inB&&outA,n:outA&&outB})[z];
+}
+function snap(x,y,z,d){for(let r=0;r<=90;r+=2)for(let k=0;k<(r?36:1);k++){const a=k*Math.PI/18,px=x+r*Math.cos(a),py=y+r*Math.sin(a);if(fits(px,py,z,d))return [px,py]}return home(z,d)}
+
+$('venn').addEventListener('click',e=>{
+  if(S.phase!=='place')return;
+  const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('venn').getScreenCTM().inverse());
+  const z=zoneAt(pt.x,pt.y,curD), [x,y]=snap(pt.x,pt.y,z,curD);
+  pickZone(z,{x:x-refX(z,curD),y});
+});
+
+const setD=d=>{d=Math.max(0,Math.min(2*R,d));S.cur=Math.round(jac(d)*100);$('num').textContent=S.cur+'%';draw(d)};
+let drag=null;
+const svgX=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('venn').getScreenCTM().inverse()).x;
+$('venn').addEventListener('pointerdown',e=>{
+  if(S.phase!=='guess')return;
+  const x=svgX(e);
+  drag={side:x<200?-1:1,x0:x,d0:curD,id:e.pointerId};
+  $('venn').setPointerCapture(e.pointerId); e.preventDefault();
+});
+$('venn').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  setD(drag.d0+drag.side*2*(svgX(e)-drag.x0));
+});
+const endDrag=()=>{if(!drag)return;drag=null;save();window.claude?.hot?.snapshot?.(()=>S)};
+$('venn').addEventListener('pointerup',endDrag);
+$('venn').addEventListener('pointercancel',endDrag);
+$('venn').addEventListener('keydown',e=>{
+  if(S.phase==='place'){const o=['a','both','b','n'],k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();pickZone(o[(o.indexOf(S.zone)+k+4)%4]);return}
+  if(S.phase!=='guess')return;
+  const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]; if(!k)return;
+  e.preventDefault(); S.cur=Math.max(0,Math.min(100,S.cur+k*(e.shiftKey?5:1)));
+  $('num').textContent=S.cur+'%'; draw(dFor(S.cur));
+});
+
+function go(n){cancelAnimationFrame(anim);peek=false;S=store.get('overlap:'+n)||fresh(n);render();scrollTo({top:0})}
+
+$('shareMe').addEventListener('change',e=>{S.shareMe=e.target.checked;render()});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]'); if(!b)return;
+  const a=b.dataset.act, t=J(puz(S.n));
+  if(a==='zone')pickZone(b.dataset.z);
+  if(a==='start'){S.phase='guess';render()}
+  if(a==='change'){S.phase='place';S.from=null;render()}
+  if(a==='guess'){S.guesses=[S.cur];S.phase='done';render()}
+  if(a==='vote'){const T=S.tom;T[T.a==null?'a':'b']=b.dataset.v;if(T.b!=null){T.locked=true;if(puz(S.n+1).spicy){T.a=T.b=null;T.spicy=true}}renderVote(puz(S.n+1));save();window.claude?.hot?.snapshot?.(()=>S)}
+  if(a==='peek'){peek=!peek;S.phase==='done'?(draw(curD,dFor(S.guesses.at(-1))),render()):render()}
+  if(a==='prev')go(Math.max(1,S.n-1));
+  if(a==='next')go(S.n+1);
+  if(a==='copy'){try{await navigator.clipboard.writeText($('shareText').textContent);b.textContent='Copied'}catch(err){b.textContent='Select the text above to copy'}setTimeout(()=>b.textContent='Copy',1800)}
+});
+
+const start=d=>{S=d&&d.n?d:(store.get('overlap:'+baseN)||fresh(baseN));render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

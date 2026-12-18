@@ -25,7 +25,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-header,main,footer{max-width:600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header,main{max-width:600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:center;gap:12px;padding-top:24px;padding-bottom:8px}
 header svg{width:52px;height:36px;flex:none}
 h1{font:400 clamp(34px,7vw,46px)/1.05 "Archivo Black",Impact,sans-serif;margin:0;letter-spacing:-.01em}
@@ -37,7 +37,6 @@ h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin
 .q:empty{display:none}
 .blank{display:inline-block;min-width:2.6em;text-align:center;border-bottom:4px solid var(--ink);line-height:1.1}
 .blank.ans{background:var(--ink);color:var(--card);border:0;border-radius:8px;padding:0 8px}
-.cap{text-align:center;color:var(--soft);font-size:15px;margin:6px 0 0;line-height:1.4}
 .ask{color:var(--ink);font-size:18px;font-weight:600;line-height:1.35}
 .ask b{display:inline-block;min-width:2.6em;text-align:center;border-bottom:3px solid var(--ink)}
 .spicy{display:inline-block;background:var(--a);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin:0 0 10px}
@@ -46,38 +45,16 @@ h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin
 .vbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .vbtn button{font-size:18px;min-height:56px}
 .peek{width:100%;margin-top:14px;border-style:dashed}
-.tog{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
-.tog input{width:22px;height:22px;accent-color:var(--ink)}
 ol.qs{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 ol.qs li{display:flex;gap:10px;align-items:baseline;font-weight:600}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;transform:translateY(2px)}
 #venn{width:100%;height:auto;display:block;margin:8px 0 2px;touch-action:manipulation}
 #venn.pick{cursor:crosshair}
-.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 16px}
-.prog i{height:6px;border-radius:3px;background:var(--none)}.prog i.on{background:var(--ink)}
-.steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:700;color:var(--soft)}
-.steps li{display:flex;align-items:center;gap:6px}
-.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;font-size:13px}
-.steps .now{color:var(--ink)}.steps .now b{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.steps .did b{background:var(--ok);border-color:var(--ok);color:#fff}
 .me{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 0;color:var(--soft)}
 .me b{color:var(--ink)}
 .me button{border:0;background:none;padding:0 4px;min-height:44px;font-size:15px;text-decoration:underline;color:var(--ink)}
-.hint.def{font-weight:400;color:var(--soft);font-size:15px;max-width:34em;margin:2px auto 0}
 #venn.drag{cursor:grab;touch-action:none}
 #venn.drag:active{cursor:grabbing}
-.pts{text-align:center;margin:8px 0 0;line-height:1}
-.pts b{display:block;font:400 clamp(52px,14vw,72px)/1 "Archivo Black",Impact,sans-serif}
-.pts span{display:block;font-weight:700;color:var(--soft);margin-top:6px}
-.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:260px;margin:12px auto 0}
-.meter i{height:10px;border-radius:3px;background:var(--none)}.meter i.on{background:linear-gradient(90deg,var(--a),var(--b))}
-.total{text-align:center;color:var(--soft);font-size:15px;margin:10px 0 0}
-.grp{margin-top:14px}
-.gh{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:6px}
-.gh b{font:400 20px/1 "Archivo Black",Impact,sans-serif}
-.dots{display:flex;flex-wrap:wrap;gap:3px}
-.dots i{width:10px;height:10px;border-radius:50%}
-.dots i.me{outline:3px solid var(--ink);outline-offset:2px;margin:0 4px}
 #venn text{font:700 15px "DM Sans",sans-serif}
 .big{font:400 clamp(44px,12vw,64px)/1 "Archivo Black",Impact,sans-serif;text-align:center;margin:4px 0}
 .big small{display:block;font:600 15px "DM Sans",sans-serif;color:var(--soft);margin-top:6px}
@@ -93,32 +70,32 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:8px;margin:6px 0}
 .chip{padding:4px 12px;border-radius:999px;font-weight:700;color:#fff;font-size:15px}
 .hint{text-align:center;font-weight:700;margin:4px 0 0;min-height:24px}
-.bars{display:grid;gap:10px;margin-top:12px}
-.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-weight:600}
-.bar i{display:block;height:22px;border-radius:6px}
-.bar b{text-align:right}
 .you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:700}
-.bar.me span::after{content:" ← you";color:var(--soft);font-weight:700}
 .fit{font-weight:700;font-size:18px;margin:14px 0 0}
-pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;font:600 16px/1.5 "DM Sans",system-ui,sans-serif;margin:10px 0}
 .tq{display:grid;gap:12px;margin-top:10px}
 .tq div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
 .tq .row button{min-width:70px}
 .muted{color:var(--soft);font-size:14px}
-footer{padding-bottom:40px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-footer button{font-size:14px;padding:8px 14px}
+main{padding-bottom:40px}
+.score{text-align:center;font-size:20px;font-weight:600;margin:10px 0 0}
+.score b{font:400 26px/1 "Archivo Black",Impact,sans-serif}
+.note{text-align:center;color:var(--soft);font-size:14px;margin:4px 0 0}
+.fitline{text-align:center;font-weight:600;margin:10px 0 0}
+.link{display:block;margin:2px auto 0;border:0;background:none;padding:0 8px;font-size:15px;font-weight:600;text-decoration:underline;color:var(--soft)}
+.pips{display:flex;gap:6px;margin:14px 0 0}.pips i{width:8px;height:8px;border-radius:50%;background:var(--none)}.pips i.on{background:var(--ink)}
+#venn .num{font:400 26px "Archivo Black",Impact,sans-serif;fill:#fff;stroke:var(--line);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+#venn .num.out{fill:var(--ink);stroke:none}
 [hidden]{display:none!important}
 @media(min-width:960px){
-  body.done header,body.done main,body.done footer{max-width:1100px}
+  body.done header,body.done main{max-width:1100px}
   body.done main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;align-items:start}
-  body.done #game{grid-row:1/span 3}
-  body.done #share,body.done #tomorrow,body.done #result{grid-column:2}
+  body.done #tomorrow{grid-column:2;grid-row:1}
 }
 @media(hover:hover){
   button:not(:disabled){transition:transform .12s,box-shadow .12s}
   button:not(:disabled):hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--line)}
   button.go:not(:disabled):hover{box-shadow:3px 3px 0 var(--a)}
-  .me button:hover,.peek:hover{box-shadow:none;transform:none}
+  .me button:hover,.peek:hover,.link:hover{box-shadow:none;transform:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -131,7 +108,6 @@ footer button{font-size:14px;padding:8px 14px}
 </header>
 <main>
   <section class="card" id="game">
-    <div class="prog" id="steps" role="img"></div>
     <span class="spicy" id="spicy" hidden></span>
     <h2 id="title"></h2>
     <p class="q" id="sub"></p>
@@ -140,28 +116,13 @@ footer button{font-size:14px;padding:8px 14px}
     <svg id="venn" viewBox="0 0 400 275" role="img" tabindex="0" aria-label="Venn diagram"></svg>
     <div id="panel"></div>
   </section>
-  <section class="card" id="share" hidden>
-    <h2>Share your score</h2>
-    <pre id="shareText"></pre>
-    <label class="tog" id="shareTog"><input type="checkbox" id="shareMe"> Include where I fit</label>
-    <button class="go" id="copy" data-act="copy">Share</button>
-  </section>
   <section class="card" id="tomorrow" hidden>
     <h2 id="tomTitle">Vote for tomorrow</h2>
     <p class="q" id="tomSub"></p>
     <div id="tq"></div>
     <p class="fit" id="locked" hidden></p>
   </section>
-  <section class="card" id="result" hidden>
-    <h2>If 100 people played</h2>
-    <p class="q" id="rnote"></p>
-    <div class="bars" id="bars"></div>
-    <div id="fit"></div>
-  </section>
 </main>
-<footer>
-  <span class="muted">A new puzzle every day at midnight Central time. Answers are anonymous, and only totals are ever shown.</span>
-</footer>
 <script>
 {
 const SITE='overlap-270.pages.dev';
@@ -182,7 +143,7 @@ const fresh=n=>{
   else for(let k=1;k<=30;k++)if(store.get('ov:'+(n-k))){s.missed=true;break}
   return s};
 // Today's and tomorrow's puzzles come from the server (/api/day).
-let DAY=null, endAt=0, pendingVote=null;
+let DAY=null, endAt=0, pendingVote=null, shareText='';
 const puz=n=>n===DAY.today?.n?DAY.today:DAY.tomorrow;
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const clean=p=>{for(const k of ['qa','an','qb','bn','label'])p[k]=esc(p[k]);return p};
@@ -198,16 +159,21 @@ function draw(d,ghost){
   let zp=S.zone&&home(S.zone,d);
   if(S.phase==='guess'||(S.phase==='done'&&!peek))zp=null;
   if(zp&&S.pt){const c=[S.pt.x+refX(S.zone,d),S.pt.y];if(fits(c[0],c[1],S.zone,d))zp=c}
+  // On the results, keep the "you" marker just below its region's number.
+  if(zp&&S.phase==='done'&&S.zone!=='n')zp=snap({both:200,a:(ax-R+bx-R)/2,b:(ax+R+bx+R)/2}[S.zone],CY+50,S.zone,d);
   const g=ghost==null?'':[200-ghost/2,200+ghost/2].map(x=>`<circle cx="${x}" cy="${CY}" r="${R}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6" opacity=".55"/>`).join('');
   const narrow=$('venn').clientWidth<480, maxLen=Math.max(p.an.length,p.bn.length), fs=Math.min(narrow?22:15,180/(maxLen*.55)), ns=narrow?20:15;
   $('venn').innerHTML=
    `<rect x="3" y="46" width="394" height="226" rx="18" fill="${S.zone==='n'&&(S.phase==='place'||peek)?'var(--none)':'transparent'}" fill-opacity=".45" stroke="var(--soft)" stroke-width="2"/>`+
-   `<text x="18" y="262" fill="var(--soft)" style="font-size:${ns}px">Neither</text>`+
+   `<text x="18" y="262" fill="var(--soft)" style="font-size:${ns}px">Neither${S.phase==='done'?`<tspan class="num out" dx="8">${p.r[3]}%</tspan>`:''}</text>`+
    `<circle cx="${ax}" cy="${CY}" r="${R}" fill="var(--a)" fill-opacity=".8"/>`+
    `<circle cx="${bx}" cy="${CY}" r="${R}" fill="var(--b)" fill-opacity=".72"/>`+
    `<circle cx="${ax}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+
    `<circle cx="${bx}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+g+
    (S.phase==='guess'?[Math.max(22,ax-R),Math.min(378,bx+R)].map(x=>`<g transform="translate(${x},${CY})" pointer-events="none"><circle r="20" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="7" text-anchor="middle" fill="var(--ink)" style="font-size:20px">⇆</text></g>`).join(''):'')+
+   (S.phase==='done'?`<text class="num" x="${200}" y="${CY+9}" text-anchor="middle">${p.r[0]}%</text>`+
+     (p.r[1]||d>4?`<text class="num" x="${(ax-R+bx-R)/2}" y="${CY+9}" text-anchor="middle">${p.r[1]}%</text>`:'')+
+     (p.r[2]||d>4?`<text class="num" x="${(ax+R+bx+R)/2}" y="${CY+9}" text-anchor="middle">${p.r[2]}%</text>`:''):'')+
    `<text x="194" y="34" text-anchor="end" fill="var(--a)" style="font-size:${fs}px">${p.an}</text><text x="206" y="34" fill="var(--b)" style="font-size:${fs}px">${p.bn}</text>`+
    (zp?`<g transform="translate(${zp[0]},${zp[1]})"><circle r="17" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="5" text-anchor="middle" fill="var(--ink)" style="font-size:${narrow?14:12}px">you</text></g>`:'');
   $('venn').classList.toggle('pick',pick);
@@ -224,9 +190,7 @@ function tween(to,ghost){
 
 // 100 points for an exact guess, minus 4 for every point you're off.
 const points=off=>Math.max(0,100-4*Math.abs(off));
-const verdict=pts=>pts===100?'Bullseye':pts>=90?'So close':pts>=70?'Close':pts>=40?'Not bad':pts>0?'Not quite':'Way off';
 const meter=pts=>'🟪'.repeat(Math.round(pts/10))+'⬜'.repeat(10-Math.round(pts/10));
-function totals(){let sum=0,games=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ov:')&&k!=='ov:'+S.n){const g=JSON.parse(localStorage.getItem(k));if(g&&g.pts!=null){sum+=g.pts;games++}}}}catch(e){}return {sum,games}}
 const meme=(p,x)=>`The Venn diagram of <span style="color:var(--a)">${p.an.toLowerCase()}</span> and <span style="color:var(--b)">${p.bn.toLowerCase()}</span> is ${x} a circle.`;
 const zoneName=(z,p)=>({both:'both',a:`only ${p.an}`,b:`only ${p.bn}`,n:'neither'})[z];
 
@@ -234,49 +198,39 @@ function render(){
   const p=puz(S.n), t=J(p), nx=puz(S.n+1);
   $('meta').innerHTML=`#${S.n}<small>today</small>`;
   $('qs').innerHTML=[[p.qa,'a'],[p.qb,'b']].map(([q,c])=>`<li><span class="dot" style="background:var(--${c})"></span><span>${q}${S.from?` <span class="you">You said ${S.from[c]==='yes'?'yes':'no'}</span>`:''}</span></li>`).join('');
-  const done=S.phase==='done', steps=p.spicy?['guess','done']:['place','guess','done'], ph=steps.indexOf(S.phase);
-  $('steps').style.gridTemplateColumns=`repeat(${steps.length},1fr)`;
-  $('steps').innerHTML=steps.map((x,i)=>`<i class="${i<=ph?'on':''}"></i>`).join('');
-  $('steps').setAttribute('aria-label',`Step ${ph+1} of ${steps.length}`);
-  $('spicy').hidden=false; $('spicy').classList.toggle('plain',!p.spicy);
-  $('spicy').textContent=p.spicy?'🌶️ Spicy Saturday · nothing about you is saved or shown':p.label;
+  const done=S.phase==='done';
+  // Only Spicy Saturday gets a label: it tells players their answers aren't saved.
+  $('spicy').hidden=!p.spicy;
+  $('spicy').textContent='🌶️ Spicy Saturday · nothing about you is saved or shown';
   $('qs').hidden=S.phase!=='place';
   $('sub').classList.toggle('ask',S.phase==='guess');
   const zl={both:'Both',a:p.an+' only',b:p.bn+' only',n:'Neither'}[S.zone];
-  $('me').hidden=S.phase!=='guess'||p.spicy;
-  if(S.phase==='guess'&&!p.spicy)$('me').innerHTML=`<span>Your spot is saved${S.from?' from yesterday’s vote':''}${peek?`: <b>${zl}</b>`:''}</span><button data-act="peek">${peek?'hide':'show'}</button><button data-act="change">change</button>`;
-  ['result','share','tomorrow'].forEach(i=>$(i).hidden=!done);
+  $('me').hidden=true;
+  $('tomorrow').hidden=!done;
   document.body.classList.toggle('done',done);
   if(S.phase==='place'){
     $('title').textContent='Where do you fit?';
-    $('sub').textContent=S.missed?'You missed yesterday’s vote. No problem, just tap your spot.':'Tap your spot in the diagram.';
+    $('sub').textContent=S.missed?'You missed yesterday’s vote. No problem, just tap your spot.':'';
     draw(R);
     $('panel').innerHTML=`<button class="go" data-act="start" ${S.zone?'':'disabled'}>${S.zone?'That’s me. Next':'Tap your spot first'}</button>`;
   } else if(S.phase==='guess'){
     $('title').innerHTML=meme(p,`<b class="blank" id="blank">${S.cur}%</b>`);
     $('sub').textContent='';
     draw(dFor(S.cur));
-    $('panel').innerHTML=`<p class="cap">Drag the circles to fill in the blank${matchMedia('(pointer:fine)').matches?' (or use the ← → keys)':''}.<br>0% = no one is both · 100% = the exact same people</p>
-      <button class="go" data-act="guess">Lock in my one guess</button>`;
+    $('panel').innerHTML=`<button class="go" data-act="guess">Lock in my one guess</button>`;
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
     $('title').innerHTML=t>=85?meme(p,'<b class="blank ans">basically</b>').replace(' a circle.',' a circle.'):meme(p,`<b class="blank ans">${t}%</b>`);
-    const pts=S.pts??points(off), tot=totals(); tot.sum+=pts; tot.games++;
-    $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(pts)}. You guessed ${last}%, off by ${off}.`;
+    const pts=S.pts??points(off), idx={both:0,a:1,b:2,n:3}, mine=S.zone?p.r[idx[S.zone]]:0;
+    $('sub').textContent='';
     tween(dFor(t),dFor(last));
-    $('panel').innerHTML=`<p class="cap">Dashed circles show your guess.</p>
-      <div class="pts"><b>${pts}</b><span>points out of 100</span></div>
-      <div class="meter" aria-hidden="true">${[...Array(10)].map((_,i)=>`<i class="${i<Math.round(pts/10)?'on':''}"></i>`).join('')}</div>
-      ${tot.games>1?`<p class="total">Your total: ${tot.sum} points from ${tot.games} games</p>`:''}`;
-    const rows=[['both','Both','both'],['a',p.an+' only','a'],['b',p.bn+' only','b'],['n','Neither','none']], idx={both:0,a:1,b:2,n:3};
-    const showMe=peek&&S.zone&&!p.spicy;
-    $('bars').innerHTML=rows.map(([z,l,c])=>{const v=p.r[idx[z]],me=showMe&&S.zone===z;return `<div class="grp"><div class="gh"><span>${l}${me?' · you’re here':''}</span><b>${v}</b></div><div class="dots" aria-label="${v} of 100 players">${[...Array(v)].map((_,i)=>`<i class="${me&&i===0?'me':''}" style="background:var(--${c})"></i>`).join('')}</div></div>`}).join('');
-    const mine=S.zone?p.r[idx[S.zone]]:0;
-    const fitTxt=S.zone==='n'?`You're in the ${mine}% outside both circles.`:S.zone==='both'?`You're one of the ${mine}% who are both. You are the overlap.`:`You're one of the ${mine}% who are ${zoneName(S.zone,p)}.`;
-    $('fit').innerHTML=p.spicy?'<p class="fit">It’s Spicy Saturday, so where you fit stays with you.</p>':showMe?`<p class="fit">${fitTxt}</p><button class="peek" data-act="peek">Hide where I fit</button>`:'<button class="peek" data-act="peek">Tap to see where you fit</button>';
-    $('shareTog').hidden=p.spicy; $('shareMe').checked=!!S.shareMe;
-    $('shareText').textContent=`Venn #${S.n} · ${p.spicy?'🌶️ Spicy Saturday':p.label}\n${meter(pts)} ${pts}/100${pts===100?' 🎯':''}\n${p.an} × ${p.bn}`+(S.shareMe&&!p.spicy&&S.zone?`\nI'm in the ${mine}% who are ${zoneName(S.zone,p)}`:'')+`\n${SITE}`;
-    $('rnote').textContent=p.estimate?(p.n===1?'Launch day has no yesterday, so these numbers are an estimate. From tomorrow, they come from everyone’s votes.':`Only ${p.votes} vote${p.votes===1?'':'s'} so far, so these numbers are an estimate.`):`Each dot is one player. Based on ${p.votes} votes.`;
+    const fitTxt=S.zone==='n'?`You're in the ${mine}% outside both circles.`:S.zone==='both'?`You're in the ${mine}% who are both. You are the overlap.`:`You're in the ${mine}% who are ${zoneName(S.zone,p)}.`;
+    const note=p.estimate?(p.n===1?'Launch day has no yesterday, so these numbers are an estimate.':`Only ${p.votes} vote${p.votes===1?'':'s'} yesterday, so these numbers are an estimate.`):`Based on ${p.votes} votes.`;
+    $('panel').innerHTML=`<p class="score">${off===0?'Bullseye! ':''}You guessed ${last}% · <b>${pts}</b> points</p>
+      <p class="note">${note}</p>
+      ${p.spicy||!S.zone?'':peek?`<p class="fitline">${fitTxt}</p><button class="link" data-act="peek">Hide</button>`:'<button class="link" data-act="peek">Where do I fit?</button>'}
+      <button class="go" data-act="copy">Share</button>`;
+    shareText=`Venn #${S.n} · ${p.spicy?'🌶️ Spicy Saturday':p.label}\n${meter(pts)} ${pts}/100${pts===100?' 🎯':''}\n${p.an} × ${p.bn}\n${SITE}`;
     renderVote(nx);
   }
   save();
@@ -293,11 +247,11 @@ function sendVote(){
 function renderVote(nx){
   const T=S.tom, qi=T.a==null?0:1;
   $('tomTitle').textContent=S.n===0?'Venn starts tomorrow':nx.spicy?'Tomorrow is Spicy Saturday 🌶️':`Vote for tomorrow: ${nx.label.toLowerCase()}`;
-  $('tomSub').innerHTML=S.n===0?'Answer two questions tonight. Tomorrow, everyone guesses how much the two groups overlap, and these answers are the real result. <b>Only totals are ever shown.</b>':nx.spicy?'Be honest. These answers are counted anonymously and never saved on this device.':'Answer honestly. Only the totals are ever shown.';
+  $('tomSub').textContent=S.n===0?'Your answers become tomorrow’s result. Only totals are shown.':nx.spicy?'Anonymous, and never saved on this device.':'Anonymous. Only totals are shown.';
   $('tq').hidden=T.locked; $('locked').hidden=!T.locked;
   if(T.status==='failed'&&pendingVote){$('locked').innerHTML='Your vote didn’t send. <button class="peek" data-act="resend">Try again</button>';return}
   if(T.status==='closed'){$('locked').innerHTML='Voting for that day has closed. <button class="peek" data-act="reload">Load today’s puzzle</button>';return}
-  if(!T.locked)$('tq').innerHTML=`<p class="muted" style="margin:10px 0 0">Question ${qi+1} of 2</p><p class="vq">${qi?nx.qb:nx.qa}</p>
+  if(!T.locked)$('tq').innerHTML=`<div class="pips" role="img" aria-label="Question ${qi+1} of 2"><i class="on"></i><i class="${qi?'on':''}"></i></div><p class="vq">${qi?nx.qb:nx.qa}</p>
     <div class="vbtn"><button data-act="vote" data-v="yes">Yes</button><button data-act="vote" data-v="no">No</button></div>`;
   tick();
 }
@@ -354,7 +308,6 @@ document.addEventListener('keydown',e=>{
 });
 
 
-$('shareMe').addEventListener('change',e=>{S.shareMe=e.target.checked;render()});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]'); if(!b)return;
   const a=b.dataset.act;
@@ -368,16 +321,16 @@ document.addEventListener('click',async e=>{
   if(a==='peek'){peek=!peek;S.phase==='done'?(draw(curD,dFor(S.guesses.at(-1))),render()):render()}
   if(a==='copy'){
     api('/api/play',{device,n:S.n,shared:1}).catch(()=>{});
-    const text=$('shareText').textContent;
+    const text=shareText;
     if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(err){if(err.name==='AbortError')return}}
-    try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(err){b.textContent='Select the text above to copy'}
+    try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(err){b.textContent='Couldn’t copy'}
     setTimeout(()=>b.textContent='Share',1800)}
 });
 
 // The night before launch: only the vote card, for day #1's questions.
 function warmup(){
   S=store.get('ov:0')||{n:0,tom:{a:null,b:null,locked:false}};
-  for(const id of ['game','share','result'])$(id).hidden=true;
+  $('game').hidden=true;
   $('tomorrow').hidden=false;
   $('meta').innerHTML='#1<small>tomorrow</small>';
   renderVote(DAY.tomorrow);

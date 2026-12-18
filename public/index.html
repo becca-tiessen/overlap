@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlap</title>
-<meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
+<meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Each day pairs two random questions from that day's category (habits, wildcards, debates), answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
@@ -28,6 +28,7 @@ h2{font:400 clamp(22px,4.6vw,28px)/1.15 "Archivo Black",Impact,sans-serif;margin
 .q{margin:0;color:var(--soft)}
 .q:empty{display:none}
 .spicy{display:inline-block;background:var(--a);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin:0 0 10px}
+.spicy.plain{background:none;color:var(--ink);border:2px solid var(--line)}
 .vq{font:400 clamp(20px,4.4vw,24px)/1.2 "Archivo Black",Impact,sans-serif;margin:14px 0 4px}
 .vbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .vbtn button{font-size:18px;min-height:56px}
@@ -95,7 +96,7 @@ footer button{font-size:14px;padding:8px 14px}
 <main>
   <section class="card" id="game">
     <div class="prog" id="steps" role="img"></div>
-    <span class="spicy" id="spicy" hidden>🌶️ Spicy Saturday · nothing about you is saved or shown</span>
+    <span class="spicy" id="spicy" hidden></span>
     <h2 id="title"></h2>
     <p class="q" id="sub"></p>
     <ol class="qs" id="qs"></ol>
@@ -128,24 +129,63 @@ footer button{font-size:14px;padding:8px 14px}
 </footer>
 <script>
 {
-const P=[
- {qa:'Do you recline your seat on planes?',qb:'Would you happily eat chicken nuggets for dinner?',an:'Recliners',bn:'Nugget people',r:[22,14,38,26]},
- {qa:'Have you ever replied-all to a whole company?',qb:'Do you own a label maker?',an:'Reply-allers',bn:'Label makers',r:[9,17,12,62]},
- {qa:'Do you sing in the car?',qb:'Do you dance in the kitchen?',an:'Car singers',bn:'Kitchen dancers',r:[47,13,8,32]},
- {qa:'Do you have 1,000+ unread emails?',qb:'Do you put the milk back with one sip left?',an:'Inbox chaos',bn:'Milk leavers',r:[21,19,13,47]},
- {qa:'Do you shower at night?',qb:'Do you sleep with socks on?',an:'Night showerers',bn:'Sock sleepers',r:[20,25,10,45]},
- {qa:'Have you named your car?',qb:'Do you talk to your plants?',an:'Car namers',bn:'Plant talkers',r:[19,7,16,58]},
- {qa:'Do you put pineapple on pizza?',qb:'Do you clap when the plane lands?',an:'Pineapple people',bn:'Plane clappers',r:[18,16,14,52]},
- {qa:'Do you still write paper checks?',qb:'Do you have a landline?',an:'Check writers',bn:'Landline havers',r:[11,9,4,76]},
- {qa:'Do you eat cereal for dinner?',qb:'Do you put ketchup on eggs?',an:'Cereal diners',bn:'Ketchup eggers',r:[17,30,10,43]},
- {qa:'Do you text just "k"?',qb:'Do you send voice memos?',an:'"k" texters',bn:'Voice memo-ers',r:[8,10,22,60]}
-];
-const SP=[
- {qa:'Have you ever cheated on a partner?',qb:'Do you order your steak well done?',an:'Cheaters',bn:'Well-done steak people',r:[4,10,14,72]},
- {qa:'Have you ever read someone else’s texts behind their back?',qb:'Do you still check your ex’s social media?',an:'Text snoopers',bn:'Ex checkers',r:[19,12,15,54]},
- {qa:'Have you ever ghosted someone?',qb:'Do you pee in the shower?',an:'Ghosters',bn:'Shower pee-ers',r:[24,18,21,37]},
- {qa:'Have you ever lied about your age?',qb:'Have you ever re-gifted a present?',an:'Age fibbers',bn:'Re-gifters',r:[16,9,28,47]}
-];
+// Question pool: each question stands alone. [question, group name, typical share who say yes]
+const CATS={
+ habits:{label:'Habits',qs:[
+  ['Do you clap when the plane lands?','Plane clappers',.3],
+  ['Do you stand up the second the seatbelt sign goes off?','Aisle sprinters',.45],
+  ['Do you put your shopping cart back?','Cart returners',.75],
+  ['Do you let people merge in traffic?','Merge allowers',.7],
+  ['Do you keep your phone on loud?','Loud ringers',.3],
+  ['Do you watch videos on speaker in public?','Speaker people',.25],
+  ['Do you make your bed every morning?','Bed makers',.5],
+  ['Do you answer texts within an hour?','Fast texters',.55],
+  ['Do you eat the same breakfast every day?','Breakfast loopers',.45],
+  ['Do you rewear the same outfits on repeat?','Outfit repeaters',.55],
+  ['Do you talk to your pet in a special voice?','Pet voicers',.5],
+  ['Do you name your houseplants?','Plant namers',.25],
+  ['Do you recline your seat on planes?','Recliners',.45],
+  ['Do you have 1,000+ unread emails?','Inbox hoarders',.4],
+  ['Do you sing in the car?','Car singers',.7]]},
+ wild:{label:'Wildcards',qs:[
+  ['Are you the oldest sibling?','Oldest siblings',.35],
+  ['Are you a morning person?','Morning people',.45],
+  ['Do you like cilantro?','Cilantro people',.7],
+  ['Do you sleep with a fan on?','Fan sleepers',.5],
+  ['Do you sleep on your stomach?','Stomach sleepers',.3],
+  ['Do you drink your coffee black?','Black coffee drinkers',.3],
+  ['Do you crack your knuckles?','Knuckle crackers',.5],
+  ['Do you read your horoscope?','Horoscope readers',.35],
+  ['Do you fall asleep with the TV on?','TV sleepers',.35],
+  ['Can you whistle?','Whistlers',.7],
+  ['Have you ever broken a bone?','Bone breakers',.45]]},
+ debate:{label:'Settle the debate',qs:[
+  ['Is a hot dog a sandwich?','Hot dog sandwichists',.4],
+  ['Is cereal a soup?','Cereal soupers',.2],
+  ['Do you wear shoes in the house?','Shoes-on people',.35],
+  ['Does the toilet paper go “under”?','Under people',.3],
+  ['Does pineapple belong on pizza?','Pineapple people',.5],
+  ['Is water wet?','Water-is-wet people',.5],
+  ['Is it okay to bring fish for lunch at the office?','Office fish people',.35],
+  ['Does ketchup belong on eggs?','Egg ketchupers',.3],
+  ['Is it pronounced “GIF” with a hard G?','Hard-G people',.6],
+  ['Should you shower at night?','Night showerers',.45]]},
+ spicy:{label:'Spicy Saturday',qs:[
+  ['Have you ever cheated on a partner?','Cheaters',.2],
+  ['Do you order your steak well done?','Well-done steak people',.25],
+  ['Have you ever faked a phone call to avoid someone?','Fake callers',.45],
+  ['Have you ever faked being sick to skip work?','Fake sick-dayers',.5],
+  ['Have you ever gone through someone’s phone?','Phone snoopers',.35],
+  ['Do you have a secret second account?','Burner account havers',.2],
+  ['Have you ever looked up a date online before meeting them?','Pre-date researchers',.6],
+  ['Have you looked up an ex this month?','Ex lookers',.35],
+  ['Have you ever peed in a pool?','Pool pee-ers',.4],
+  ['Have you ever double-dipped at a party?','Double dippers',.45],
+  ['Have you ever said you read a book you didn’t?','Fake readers',.4],
+  ['Have you ever lied on a résumé?','Résumé fibbers',.25]]}
+};
+// Which category runs on each weekday (Sunday first).
+const WEEK=['debate','habits','wild','debate','habits','wild','spicy'];
 const LAUNCH=new Date(2026,11,17), R=95, CY=150, $=i=>document.getElementById(i);
 const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const baseN=Math.round((today()-LAUNCH)/864e5)+1;
@@ -165,8 +205,21 @@ const fresh=n=>{
   return s};
 const dateOf=n=>new Date(LAUNCH.getFullYear(),LAUNCH.getMonth(),LAUNCH.getDate()+n-1);
 const isSpicy=n=>dateOf(n).getDay()===6;
-const mod=(a,m)=>((a%m)+m)%m;
-const puz=n=>isSpicy(n)?{...SP[mod(Math.floor(n/7),SP.length)],spicy:true}:P[mod(n-1,P.length)];
+// Same seed for everyone on the same day, so everyone gets the same pair.
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const cache={};
+const puz=n=>cache[n]||(cache[n]=makePuz(n));
+function makePuz(n){
+  const cat=WEEK[dateOf(n).getDay()], C=CATS[cat], r=rng(n*7919+13);
+  const i=Math.floor(r()*C.qs.length); let j=Math.floor(r()*(C.qs.length-1)); if(j>=i)j++;
+  const [qa,an,pa0]=C.qs[i], [qb,bn,pb0]=C.qs[j];
+  // Sample data (made up): jitter the yes rates, then make the pair linked, opposite or unrelated.
+  const pa=Math.min(.85,Math.max(.12,pa0+(r()-.5)*.1)), pb=Math.min(.85,Math.max(.12,pb0+(r()-.5)*.1));
+  const ind=pa*pb, hi=Math.min(pa,pb), lo=Math.max(0,pa+pb-1), k=r();
+  const both=k<.4?ind+(.3+.45*r())*(hi-ind):k<.7?ind-(.5+.4*r())*(ind-lo):ind+(r()-.5)*.02;
+  const B=Math.round(both*100), A=Math.round(pa*100)-B, Bo=Math.round(pb*100)-B;
+  return {qa,qb,an,bn,r:[B,A,Bo,100-B-A-Bo],cat,label:C.label,spicy:cat==='spicy'};
+}
 const save=()=>store.set('overlap:'+S.n,S);
 
 function draw(d,ghost){
@@ -211,7 +264,8 @@ function render(){
   $('steps').style.gridTemplateColumns=`repeat(${steps.length},1fr)`;
   $('steps').innerHTML=steps.map((x,i)=>`<i class="${i<=ph?'on':''}"></i>`).join('');
   $('steps').setAttribute('aria-label',`Step ${ph+1} of ${steps.length}`);
-  $('spicy').hidden=!p.spicy;
+  $('spicy').hidden=false; $('spicy').classList.toggle('plain',!p.spicy);
+  $('spicy').textContent=p.spicy?'🌶️ Spicy Saturday · nothing about you is saved or shown':p.label;
   $('qs').hidden=S.phase!=='place';
   const zl={both:'Both',a:p.an+' only',b:p.bn+' only',n:'Neither'}[S.zone];
   $('me').hidden=S.phase!=='guess'||p.spicy;
@@ -231,7 +285,7 @@ function render(){
       <button class="go" data-act="guess">Lock in my one guess</button>`;
   } else {
     const last=S.guesses.at(-1), off=Math.abs(t-last);
-    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=60?'basically a circle':t+'% a circle'}.`;
+    $('title').textContent=`The Venn diagram of ${p.an.toLowerCase()} and ${p.bn.toLowerCase()} is ${t>=75?'basically a circle':t+'% a circle'}.`;
     $('sub').textContent=off===0?`Bullseye. You guessed exactly ${last}%.`:`${verdict(off)}. You guessed ${last}%, off by ${off}.`;
     tween(dFor(t),dFor(last));
     $('panel').innerHTML=`<p class="score" aria-label="${stars(off)} out of 5">${squares(off)}</p><p class="hint">Dashed circles show your guess.</p>`;
@@ -250,7 +304,7 @@ function render(){
 
 function renderVote(nx){
   const T=S.tom, qi=T.a==null?0:1;
-  $('tomTitle').textContent=nx.spicy?'Tomorrow is Spicy Saturday 🌶️':'Vote for tomorrow';
+  $('tomTitle').textContent=nx.spicy?'Tomorrow is Spicy Saturday 🌶️':`Vote for tomorrow: ${nx.label.toLowerCase()}`;
   $('tomSub').textContent=nx.spicy?'Be honest. These answers are counted anonymously and never saved on this device.':'Answer honestly. Only the totals are ever shown.';
   $('tq').hidden=T.locked; $('locked').hidden=!T.locked;
   if(!T.locked)$('tq').innerHTML=`<p class="muted" style="margin:10px 0 0">Question ${qi+1} of 2</p><p class="vq">${qi?nx.qb:nx.qa}</p>

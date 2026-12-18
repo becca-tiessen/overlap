@@ -1,4 +1,4 @@
-# Overlap
+# Venn
 
 A daily guessing game built on the "the Venn diagram of X and Y is a circle" meme.
 

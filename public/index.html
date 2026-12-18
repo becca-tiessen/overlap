@@ -9,17 +9,18 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://overlap-270.pages.dev/">
 <meta name="theme-color" content="#ffd84d">
+<meta name="color-scheme" content="light only">
 <title>Overlap</title>
 <meta name="claude:search" content="Overlap is a daily guessing game prototype built on the Venn diagram meme. Players tap where they fit in a two-circle Venn diagram (returning players are placed from yesterday's vote), then drag the circles together to guess how much of yesterday's two groups overlapped, with one guess. Each day pairs two random questions from that day's category (habits, wildcards, debates), answers stay private by default, and Saturdays bring spicier anonymous questions. It reveals the real breakdown, a shareable emoji score card, and two questions to vote on for tomorrow. Like Wordle crossed with a daily poll.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#ffd84d,#1f1c16);--ink:light-dark(#141414,#fff4d6);--card:light-dark(#fffdf5,#2c2820);
 --soft:light-dark(#6b5f3a,#c9bd9a);--line:light-dark(#141414,#fff4d6);
 --a:#ff4f3f;--b:#1f5bff;--both:#5f66d0;--none:light-dark(#cfc6a8,#5a5444);
 --ok:#1fa35b;--mid:#f0a400;--bad:#e2372a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
@@ -250,16 +251,17 @@ function draw(d,ghost){
   if(S.phase==='guess'||(S.phase==='done'&&!peek))zp=null;
   if(zp&&S.pt){const c=[S.pt.x+refX(S.zone,d),S.pt.y];if(fits(c[0],c[1],S.zone,d))zp=c}
   const g=ghost==null?'':[200-ghost/2,200+ghost/2].map(x=>`<circle cx="${x}" cy="${CY}" r="${R}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6" opacity=".55"/>`).join('');
+  const narrow=$('venn').clientWidth<480, maxLen=Math.max(p.an.length,p.bn.length), fs=Math.min(narrow?22:15,180/(maxLen*.55)), ns=narrow?20:15;
   $('venn').innerHTML=
    `<rect x="3" y="46" width="394" height="226" rx="18" fill="${S.zone==='n'&&(S.phase==='place'||peek)?'var(--none)':'transparent'}" fill-opacity=".45" stroke="var(--soft)" stroke-width="2"/>`+
-   `<text x="18" y="262" fill="var(--soft)">Neither</text>`+
+   `<text x="18" y="262" fill="var(--soft)" style="font-size:${ns}px">Neither</text>`+
    `<circle cx="${ax}" cy="${CY}" r="${R}" fill="var(--a)" fill-opacity=".8"/>`+
    `<circle cx="${bx}" cy="${CY}" r="${R}" fill="var(--b)" fill-opacity=".72"/>`+
    `<circle cx="${ax}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+
    `<circle cx="${bx}" cy="${CY}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>`+g+
    (S.phase==='guess'?[Math.max(22,ax-R),Math.min(378,bx+R)].map(x=>`<g transform="translate(${x},${CY})" pointer-events="none"><circle r="20" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="7" text-anchor="middle" fill="var(--ink)" style="font-size:20px">⇆</text></g>`).join(''):'')+
-   `<text x="194" y="34" text-anchor="end" fill="var(--a)">${p.an}</text><text x="206" y="34" fill="var(--b)">${p.bn}</text>`+
-   (zp?`<g transform="translate(${zp[0]},${zp[1]})"><circle r="17" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="5" text-anchor="middle" fill="var(--ink)" style="font-size:12px">you</text></g>`:'');
+   `<text x="194" y="34" text-anchor="end" fill="var(--a)" style="font-size:${fs}px">${p.an}</text><text x="206" y="34" fill="var(--b)" style="font-size:${fs}px">${p.bn}</text>`+
+   (zp?`<g transform="translate(${zp[0]},${zp[1]})"><circle r="17" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/><text y="5" text-anchor="middle" fill="var(--ink)" style="font-size:${narrow?14:12}px">you</text></g>`:'');
   $('venn').classList.toggle('pick',pick);
   $('venn').classList.toggle('drag',S.phase==='guess');
   $('venn').setAttribute('aria-label',`Venn diagram of ${p.an} and ${p.bn}, ${Math.round(jac(d)*100)}% overlap`);

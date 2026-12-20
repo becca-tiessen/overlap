@@ -11,10 +11,11 @@ export async function onRequestPost({ request, env }) {
       || (hasGuess && (!Number.isInteger(guess) || guess < 0 || guess > 100))) {
     return json({ error: 'Bad request' }, 400);
   }
-  if (n !== clock().n && !isLocal(request)) return json({ error: 'That puzzle is over' }, 409);
+  const c = await clock(env.DB);
+  if (c.prelaunch || (n !== c.n && !isLocal(request))) return json({ error: 'That puzzle is over' }, 409);
 
   let pts = null;
-  if (hasGuess) pts = points((await results(env.DB, await getPuzzle(env.DB, n))).r, guess);
+  if (hasGuess) pts = points((await results(env.DB, await getPuzzle(env.DB, n, c.launch), c.n)).r, guess);
   const player = await playerId(device);
   await env.DB.prepare(`INSERT INTO plays (n, player, guess, points, voted, shared) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (n, player) DO UPDATE SET

@@ -161,8 +161,11 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 let S, curD=R, anim=0, peek=false;
 const fresh=n=>{
   const s={n,phase:'place',zone:null,cur:50,guesses:[],tom:{a:null,b:null,locked:false},from:null};
-  const y=store.get('ov:'+(n-1))?.tom;
+  let y=store.get('ov:'+(n-1))?.tom;
   if(puz(n).spicy){s.phase='guess';return s}
+  // Answered this pair in the pre-launch survey? Then we already know where they fit.
+  const sv=store.get('ov:survey')?.ans?.[puz(n).pair];
+  if(!(y?.locked&&y.a)&&sv?.a!=null&&sv?.b!=null)y={locked:true,a:sv.a?'yes':'no',b:sv.b?'yes':'no'};
   if(y?.locked&&y.a){s.from={a:y.a,b:y.b};s.zone=y.a==='yes'?(y.b==='yes'?'both':'a'):(y.b==='yes'?'b':'n');s.phase='guess'}
   else for(let k=1;k<=30;k++)if(store.get('ov:'+(n-k))){s.missed=true;break}
   return s};
@@ -264,14 +267,14 @@ function sendVote(){
   if(!pendingVote)return;
   S.tom.status='sending';renderVote(puz(S.n+1));
   api('/api/vote',{device,n:S.n+1,...pendingVote})
-    .then(()=>{S.tom.status='sent';pendingVote=null;if(S.n>0)api('/api/play',{device,n:S.n,voted:1}).catch(()=>{})})
+    .then(()=>{S.tom.status='sent';pendingVote=null;api('/api/play',{device,n:S.n,voted:1}).catch(()=>{})})
     .catch(code=>{S.tom.status=code===409?'closed':'failed'})
     .finally(()=>{save();renderVote(puz(S.n+1))});
 }
 function renderVote(nx){
   const T=S.tom, qi=T.a==null?0:1;
-  $('tomTitle').textContent=S.n===0?'Venn starts tomorrow':nx.spicy?'Tomorrow is Spicy Saturday 🌶️':`Vote for tomorrow: ${nx.label.toLowerCase()}`;
-  $('tomSub').textContent=S.n===0?'Your answers become tomorrow’s result. Only totals are shown.':nx.spicy?'Anonymous, and never saved on this device.':'Anonymous. Only totals are shown.';
+  $('tomTitle').textContent=nx.spicy?'Tomorrow is Spicy Saturday 🌶️':`Vote for tomorrow: ${nx.label.toLowerCase()}`;
+  $('tomSub').textContent=nx.spicy?'Anonymous, and never saved on this device.':'Anonymous. Only totals are shown.';
   $('tq').hidden=T.locked; $('locked').hidden=!T.locked;
   if(T.status==='failed'&&pendingVote){$('locked').innerHTML='Your vote didn’t send. <button class="peek" data-act="resend">Try again</button>';return}
   if(T.status==='closed'){$('locked').innerHTML='Voting for that day has closed. <button class="peek" data-act="reload">Load today’s puzzle</button>';return}
@@ -280,11 +283,12 @@ function renderVote(nx){
   tick();
 }
 function tick(){
+  if(SV&&!S&&Date.now()>endAt&&SV.launch){location.reload();return}
   if(!S||!S.tom.locked||['failed','closed'].includes(S.tom.status))return;
   const s=Math.max(0,Math.floor((endAt-Date.now())/1000));
   if(!s){$('locked').innerHTML='Locked in ✓ Today’s results are ready. <button class="peek" data-act="reload">Play today’s puzzle</button>';return}
   const h=Math.floor(s/3600), mi=Math.floor(s%3600/60), se=s%60;
-  $('locked').textContent=`Locked in ✓ ${S.n===0?'Venn #1 starts':'See how everyone answered'} in ${h}h ${String(mi).padStart(2,'0')}m ${String(se).padStart(2,'0')}s.${S.n===0?' Send this link to a friend so there are more answers.':''}`;
+  $('locked').textContent=`Locked in ✓ See how everyone answered in ${h}h ${String(mi).padStart(2,'0')}m ${String(se).padStart(2,'0')}s.`;
 }
 setInterval(tick,1000);
 
@@ -341,6 +345,12 @@ document.addEventListener('click',async e=>{
   if(a==='guess'){S.guesses=[S.cur];S.pts=points(J(puz(S.n))-S.cur);S.phase='done';render();api('/api/play',{device,n:S.n,guess:S.cur}).catch(()=>{})}
   if(a==='vote'){const T=S.tom;T[T.a==null?'a':'b']=b.dataset.v;if(T.b!=null){T.locked=true;pendingVote={a:T.a==='yes'?1:0,b:T.b==='yes'?1:0};if(puz(S.n+1).spicy){T.a=T.b=null;T.spicy=true}sendVote()}renderVote(puz(S.n+1));save()}
   if(a==='resend')sendVote();
+  if(a==='sv')answerSurvey(+b.dataset.v);
+  if(a==='invite'){
+    const url=location.origin+'/', text='Help launch Venn, a daily Venn diagram guessing game: answer 14 quick yes/no questions.';
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text,url});return}catch(err){if(err.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(text+' '+url);b.textContent='Link copied'}catch(err){b.textContent=url}
+    setTimeout(()=>b.textContent='Share the link',1800)}
   if(a==='help'||a==='suggest'||a==='feedback')openDlg(a);
   if(a==='close')$('dlg').close();
   if(a==='send')send(b);
@@ -408,20 +418,54 @@ async function send(b){
   }
 }
 
-// The night before launch: only the vote card, for day #1's questions.
-function warmup(){
-  S=store.get('ov:0')||{n:0,tom:{a:null,b:null,locked:false}};
-  $('game').hidden=true;
-  $('tomorrow').hidden=false;
-  $('meta').innerHTML='#1<small>tomorrow</small>';
-  renderVote(DAY.tomorrow);
+// Before launch: testers answer week one's questions, so the first week has real results.
+let SV=null;
+function survey(d){
+  const items=d.survey.flatMap(p=>[{pair:p.pair,side:'a',q:esc(p.qa)},{pair:p.pair,side:'b',q:esc(p.qb)}]);
+  SV=store.get('ov:survey')||{ans:{},sent:{}};
+  SV.items=items; SV.launch=d.launch;
+  $('game').hidden=true; $('tomorrow').hidden=false;
+  $('meta').innerHTML=d.launch?`#1<small>${new Date(d.launch+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small>`:'#1<small>soon</small>';
+  sendSurvey(); renderSurvey();
 }
+const svDone=()=>SV.items.every(it=>SV.ans[it.pair]?.[it.side]!=null);
+function renderSurvey(){
+  const i=SV.items.findIndex(it=>SV.ans[it.pair]?.[it.side]==null), it=SV.items[i];
+  const when=SV.launch?new Date(SV.launch+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}):null;
+  $('tomTitle').textContent=it?'Help launch Venn':'Thanks! You’re all set.';
+  $('tomSub').textContent=it?`Answer ${SV.items.length} quick yes/no questions. Your answers become the first week’s results. Anonymous, and only totals are shown.`:'';
+  $('tq').hidden=!it; $('locked').hidden=!!it;
+  if(it){
+    $('tq').innerHTML=`<div class="pips" role="img" aria-label="Question ${i+1} of ${SV.items.length}">${SV.items.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+      <p class="vq">${it.q}</p>
+      <div class="vbtn"><button data-act="sv" data-v="1">Yes</button><button data-act="sv" data-v="0">No</button></div>`;
+  } else {
+    $('locked').innerHTML=`${when?`Venn launches ${when}.`:'Venn launches soon.'} The more people answer, the better the first week. Send it to a friend:
+      <button class="go" data-act="invite">Share the link</button>`;
+  }
+}
+function sendSurvey(){
+  for(const [pair,v] of Object.entries(SV.ans)){
+    if(SV.sent[pair]||v.a==null||v.b==null)continue;
+    SV.sent[pair]='sending';
+    api('/api/vote',{device,pair:+pair,a:v.a,b:v.b})
+      .then(()=>{SV.sent[pair]=1}).catch(()=>{delete SV.sent[pair]})
+      .finally(()=>store.set('ov:survey',{ans:SV.ans,sent:SV.sent}));
+  }
+}
+function answerSurvey(v){
+  const it=SV.items.find(it=>SV.ans[it.pair]?.[it.side]==null); if(!it)return;
+  (SV.ans[it.pair]??={})[it.side]=v;
+  store.set('ov:survey',{ans:SV.ans,sent:SV.sent});
+  sendSurvey(); renderSurvey();
+}
+
 function boot(){
   $('title').textContent='Loading today’s puzzle…';
   api('/api/day'+location.search).then(d=>{
-    DAY=d; clean(d.tomorrow); endAt=Date.now()+d.secondsLeft*1000;
-    if(d.warmup)warmup();
-    else{clean(d.today); S=store.get('ov:'+d.today.n)||fresh(d.today.n); render()}
+    DAY=d; if(d.tomorrow)clean(d.tomorrow); endAt=Date.now()+d.secondsLeft*1000;
+    if(d.prelaunch){survey(d);return}
+    clean(d.today); S=store.get('ov:'+d.today.n)||fresh(d.today.n); render();
     if(!store.get('ov:help'))openDlg('help');
   }).catch(()=>{
     $('title').textContent='Couldn’t load today’s puzzle';
@@ -430,6 +474,7 @@ function boot(){
 }
 // A page left open past midnight picks up the new puzzle when you come back to it.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DAY&&Date.now()>endAt)location.reload()});
+
 boot();
 }
 </script>

@@ -10,11 +10,29 @@ Answers stay private by default. Saturdays are Spicy Saturday: anonymous questio
 
 ## How it works
 
-- **Every day's result is yesterday's votes.** After guessing, players answer tomorrow's two yes/no questions. Votes are anonymous: each phone gets a random id, and the database only keeps a one-way hash of it per day, so one phone votes once and days can't be linked.
-- **A new puzzle starts at midnight Central time** (`TZ` in `lib/game.js`). Votes are only accepted for the next day, so each day's result is final once it starts.
-- **The night before launch is a warm-up**: the site only asks day #1's questions, so day #1 has real answers.
+- **Every day's result comes from votes cast before it starts.** After guessing, players answer tomorrow's two yes/no questions. Votes are anonymous: each phone gets a random id, and the database only keeps a one-way hash of it per question pair, so one phone votes once per pair and its answers can't be linked.
+- **A new puzzle starts at midnight Central time** (`TZ` in `lib/game.js`).
+- **Each day's category follows the weekday** (Spicy on Saturdays). A new day takes the next hand-picked pair queued for its category in the `pairs` table, or a random pair if none is queued. Random picks skip questions used in the last two weeks.
+- **Before launch, the site is a survey.** Testers answer the questions for the first week: the first 2 debate, 2 habits, 2 wild and 1 spicy queued pairs, which is what any 7 days in a row will use. Those answers become week one's results, whatever day you launch.
 - **Thin days fall back to an estimate.** Under 5 votes (`MIN_VOTES`), a day uses its estimate and says so on screen.
-- **Launch week is hand-picked** in `migrations/0002_seed.sql`. After that, each day picks a random pair from that weekday's category and saves it, so it never changes.
+
+## Launch
+
+Until a launch date is set, the site shows the pre-launch survey. To launch, set the date of puzzle #1 (it starts at midnight Central that day):
+
+```bash
+npx wrangler d1 execute overlap --remote --command "INSERT OR REPLACE INTO settings (key, value) VALUES ('launch_date', '2027-01-05')"
+```
+
+Don't change the date after launch: it would renumber the days.
+
+## Queue a pair
+
+```bash
+npx wrangler d1 execute overlap --remote --command "INSERT INTO pairs (category, q_a, q_b) VALUES ('habits', 'car-singers', 'sock-sleepers')"
+```
+
+The question ids come from the `questions` table. Before launch, changing the first 7 queued pairs changes the survey.
 
 ## Code
 
@@ -35,7 +53,7 @@ npx wrangler d1 migrations apply overlap --local
 npx wrangler pages dev
 ```
 
-Locally, add `?n=3` to the address to play any day.
+Locally, set a launch date in the local database (same command with `--local`), then add `?n=3` to the address to play any day.
 
 ## Add or change questions
 
